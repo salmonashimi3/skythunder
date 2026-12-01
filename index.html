@@ -842,6 +842,21 @@ const S=(()=>{let s=null;try{s=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(
 S.parts=Object.assign({eng:0,arm:0,gun:0,msl:0},S.parts||{});for(const k of['a4','a7','mig28','sr72']){if(S.owned)delete S.owned[k];if(S.sel===k)S.sel='p51'}if(S.packs&&S.packs.topgun&&!S.tgRefund){S.coins+=200000;S.tgRefund=true}if(S.devPass||S.passCode){S.devPass=false;delete S.passCode;S.owned.p51=true;if(!S.owned[S.sel])S.sel='p51'}   /* release: developer pass removed */   /* the movie pack is gone: buyers get their 200,000 coins back */S.used=S.used||[];S.crates=S.crates||0;
 function bombsFor(id,def=[['mk82',6]]){const L=BOMBS[id]||def;return S.premium?L.map(([t,n])=>[t,n+(MSL[t]&&MSL[t].nuke?1:0)]):L}   // premium pass: one more nuke on nuclear bombers
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
+/* ================= UPDATE CHECK + UPDATE GIFT ================= */
+const BUILD_V='20261201123205';
+(function(){const GIFT='upd_20261201',N=99000;
+  if(!S.gifts||typeof S.gifts!=='object')S.gifts={};
+  if(!S.gifts[GIFT]){S.gifts[GIFT]=1;S.coins=(S.coins||0)+N;save();
+    setTimeout(()=>{try{toast('업데이트 기념 선물 · 코인 +'+N.toLocaleString()+'개를 받았어요!')}catch(e){}},5200)}
+  if(!/^https?:/.test(location.protocol))return;let shown=false;
+  const show=()=>{if(shown)return;shown=true;const d=document.createElement('div');d.id='updBar';
+    d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483001;background:#14202b;border:2px solid #ffb547;color:#fff;padding:12px 18px;border-radius:8px;font:600 15px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5);display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px)';
+    const t=document.createElement('span');t.textContent='새 버전으로 업데이트됐어요! 새로고침 해주세요.';const b=document.createElement('button');b.textContent='새로고침';
+    b.style.cssText='background:#ffb547;color:#111;border:0;border-radius:5px;padding:7px 14px;font:700 14px system-ui,sans-serif;cursor:pointer';b.onclick=()=>{try{save()}catch(e){}location.reload()};
+    d.append(t,b);document.body.appendChild(d)};
+  const check=()=>{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.v&&j.v!==BUILD_V)show()}).catch(()=>{})};
+  setTimeout(check,20000);setInterval(check,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})})();
+
 const hangarLevel=()=>1+Math.floor(S.matches/10);
 const planeIndex=id=>PLANES.findIndex(p=>p.id===id);
 if(!S.owned||typeof S.owned!=='object')S.owned={p51:true};if(planeIndex(S.sel)<0){S.owned.p51=true;S.sel='p51'}   // 목록에 없는 기체가 저장돼 있으면 P-51D로 돌려놔요 (다른 게임 저장 등)
@@ -2939,7 +2954,7 @@ function getModel(id,onp){
       const blades=[];M.root.traverse(o=>{if(/^Blade(CCW|CW)\d*$/.test(o.name))blades.push(o)});
       for(const bl of blades){const b=new THREE.Box3().setFromObject(bl,true);const c=M.root.worldToLocal(b.getCenter(new V3()));let best=null,bd=1e9;for(const g of props){const d=Math.hypot(c.x-g.position.x,c.y-g.position.y);if(d<bd){bd=d;best=g}}best&&best.attach(bl)}
       hubs.forEach((h,i)=>props[i].attach(h.o));props.forEach(g=>M.root.remove(g))}
-    const box=M.box,size=box.getSize(new V3());M.root.updateMatrixWorld(true);const gb=new THREE.Box3().setFromObject(M.root,true);if(!isTom(id))gb.min.y=robustMinY(M.root,gb.min.y);let legs=!isTom(id)&&P.gear!==false?(P.gearNames?nameGear(M.root,P):splitGear(M.root,gb.min.y,P.len,id)):[];if(legs.length&&P.gearSweep)try{gearSweep(M.root,legs)}catch(e){console.warn('gearSweep',e)}if(legs.length&&!FIXED_GEAR.has(id))try{gearTidy(M.root,legs,P,id)}catch(e){console.warn('gearTidy',e)}if(!legs.length&&P.pgear){if(P.pgear.auto){const r2=procGear2(M.root,P,gb.min.y);legs=r2.legs;gb.min.y=Math.min(gb.min.y,r2.gy)}else{legs=procGear(M.root,P,gb.min.y);gb.min.y-=.04}}try{gearFold(M.root,legs,id)}catch(e){console.warn('gearFold',e)}const gearTop=legs.length?Math.max(...legs.map(l=>l.position.y)):gb.min.y+1.5;
+    const box=M.box,size=box.getSize(new V3());M.root.updateMatrixWorld(true);const gb=new THREE.Box3().setFromObject(M.root,true);if(!isTom(id))gb.min.y=robustMinY(M.root,gb.min.y);let legs=!isTom(id)&&P.gear!==false?(P.gearNames?nameGear(M.root,P):splitGear(M.root,gb.min.y,P.len,id)):[];try{modelTrim(M.root,id)}catch(e){console.warn('modelTrim',e)}if(legs.length&&P.gearSweep)try{gearSweep(M.root,legs)}catch(e){console.warn('gearSweep',e)}if((legs.length||TIDY_SEED.has(id))&&!FIXED_GEAR.has(id))try{gearTidy(M.root,legs,P,id)}catch(e){console.warn('gearTidy',e)}if(!legs.length&&P.pgear){if(P.pgear.auto){const r2=procGear2(M.root,P,gb.min.y);legs=r2.legs;gb.min.y=Math.min(gb.min.y,r2.gy)}else{legs=procGear(M.root,P,gb.min.y);gb.min.y-=.04}}try{gearFold(M.root,legs,id)}catch(e){console.warn('gearFold',e)}const gearTop=legs.length?Math.max(...legs.map(l=>l.position.y)):gb.min.y+1.5;
     try{doorSetup(M.root,id)}catch(e){console.warn('doorSetup',e)}if(P.ppit)try{pitCut(M.root,P,M.eye)}catch(e){console.warn('pitCut',e)}let baked=null;if(P.baked)try{baked=extractBaked(M.root,P)}catch(e){console.warn('baked',e)}
     let mTanks=null;if(!P.bomber&&!P.prop&&!P.heli)try{mTanks=extractTanks(M.root,P)}catch(e){console.warn('tanks',e)}
     return{P,id,baked,mTanks,gearTop,props,surf:false,root:M.root,pts:{gun:M.gun,eye:M.eye,noz:M.noz},tpl:buildTemplate(M.root,isTom(id),P.wing),propHub,size,gearH:-gb.min.y,len:isTom(id)?19.1:P.len,span:size.x};
@@ -8543,16 +8558,17 @@ function eig3s(c){let A=[[c[0],c[1],c[2]],[c[1],c[3],c[4]],[c[2],c[4],c[5]]],E=[
     for(let k=0;k<3;k++){const pk=A[p][k],qk=A[q][k];A[p][k]=cs*pk-sn*qk;A[q][k]=sn*pk+cs*qk}
     for(let k=0;k<3;k++){const kp=E[k][p],kq=E[k][q];E[k][p]=cs*kp-sn*kq;E[k][q]=sn*kp+cs*kq}}
   const o=[0,1,2].sort((i,j)=>A[j][j]-A[i][i]);return o.map(i=>[E[0][i],E[1][i],E[2][i]])}
-const TIDY_BOX={b1:[[-.8,.8,-2.5,-.7,15.3,17.95]],cf105:[[-.45,-.1,-2.05,-1.3,5.6,7.3]],su30:[[2.1,2.85,-1.6,-.45,-2,-.35],[-2.85,-2.1,-1.6,-.45,-2,-.35],[-.35,0,-1.7,-.55,2.55,2.9]]};   // nose-gear doors that hang well ahead of their wheels [x0,x1,y0,y1,z0,z1]
+const TIDY_BOX={tu95:[[-.9,.9,-4,-3.3,13.7,17.95]],b1:[[-.8,.8,-2.5,-.7,15.3,17.95]],cf105:[[-.45,-.1,-2.05,-1.3,5.6,7.3]],su30:[[2.1,2.85,-1.6,-.45,-2,-.35],[-2.85,-2.1,-1.6,-.45,-2,-.35],[-.35,0,-1.7,-.55,2.55,2.9]]};   // nose-gear doors that hang well ahead of their wheels [x0,x1,y0,y1,z0,z1]
+const TIDY_SEED=new Set(['tu95']);   // the finder never took their own undercarriage, it stayed down in flight: their tyres are found by shape and become the legs
 const TIDY_CUT={su30:[[-.62,-.2,2.5,5.7,-1.03,-1.2]]};   // [x0,x1,z0,z1,yTop,yHang]: triangles wholly inside and reaching below yHang (the Su-30's nose-gear door is one piece with its belly skin)
 const FIXED_TAIL=new Set(['hurricane','bf109','il2','spitfire','hs129','camel','dr1','me163']);   // their tail wheel (or skid) really stays out
-function gearTidy(root,legs,P,id){if(!legs||!legs.length)return 0;const t0=performance.now();root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),a=new V3(),M4=new THREE.Matrix4();
+function gearTidy(root,legs,P,id){const seed=TIDY_SEED.has(id)&&legs&&!legs.length;if(!legs||(!legs.length&&!seed))return 0;const t0=performance.now();root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),a=new V3(),M4=new THREE.Matrix4();
   // each leg's own box as posed (gear down), from the vertices its parts really use, and its core: where the wheels are (the lower part)
   const boxOf=pv=>{const b=[1e9,-1e9,1e9,-1e9,1e9,-1e9];const each=fn=>pv.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,pos=g.attributes.position;if(!pos)return;M4.multiplyMatrices(inv,o.matrixWorld);const ix=g.index?g.index.array:null,n=ix?ix.length:pos.count;for(let i=0;i<n;i++)fn(a.fromBufferAttribute(pos,ix?ix[i]:i).applyMatrix4(M4))});
     each(v=>{if(v.x<b[0])b[0]=v.x;if(v.x>b[1])b[1]=v.x;if(v.y<b[2])b[2]=v.y;if(v.y>b[3])b[3]=v.y;if(v.z<b[4])b[4]=v.z;if(v.z>b[5])b[5]=v.z});if(b[0]>b[1])return null;
     const yc=b[2]+.45*(b[3]-b[2]),c=[1e9,-1e9,1e9,-1e9];each(v=>{if(v.y>yc)return;if(v.x<c[0])c[0]=v.x;if(v.x>c[1])c[1]=v.x;if(v.z<c[2])c[2]=v.z;if(v.z>c[3])c[3]=v.z});return{pv,b,c:c[0]<=c[1]?c:[b[0],b[1],b[4],b[5]]}};
-  const L=[];for(const pv of legs){const l=boxOf(pv);if(l)L.push(l)}if(!L.length)return 0;
-  const gy=Math.min(...L.map(l=>l.b[2]));   // the ground line under the wheels
+  const L=[];for(const pv of legs){const l=boxOf(pv);if(l)L.push(l)}if(!L.length&&!seed)return 0;
+  const gy=L.length?Math.min(...L.map(l=>l.b[2])):-1e9;   // the ground line under the wheels (none known yet when the legs are still to be found: then only real tyres count)
   const list=[];root.traverse(o=>{if(!o.isMesh||inProp(o)||o.userData.gearCap)return;{const mm=Array.isArray(o.material)?o.material:[o.material];if(mm.some(q=>q&&q.transparent&&q.opacity<.9))return}   // glass is left alone; tyres and struts drawn with a blended material are not glass
     for(let p=o;p&&p!==root;p=p.parent)if(p.name==='gearleg'||p.name==='doorpivot'||p.name==='surfpivot')return;list.push(o)});
   const C=.2,hf=new Map(),hk=(x,z)=>Math.round(x/C)*100003+Math.round(z/C),jobs=[],HULL=Math.max(4.5,.3*(P.len||15));   // hull: fuselage, wings, nacelles; a drop tank beside the gear is not
@@ -8583,15 +8599,17 @@ function gearTidy(root,legs,P,id){if(!legs||!legs.length)return 0;const t0=perfo
   for(const J of jobs)for(const s of J.sh.values()){if(s.hull||s.v.length<3||s.big||s.dg<.2)continue;const b=s.b,dy=b[3]-b[2],dz=b[5]-b[4],dx=b[1]-b[0],d=hang(J,s,b[2]);   // no hull found above it: it does not count as hanging
     const cx=(b[0]+b[1])/2,cz=(b[4]+b[5])/2,round=dy>=.3&&dy<1.6&&Math.abs(dy-dz)<.2*dy&&dx<.65*dy&&dx>=.06&&d>=Math.max(.3,.35*dy)&&tyre(J,s);
     if(b[2]>gy+.12){if(!round)continue;if(noTail&&Math.abs(cx)<.3&&cz<zMain-1.5)continue}else if(d<.25&&dy<.25)continue;let best=null,bd=1e9;for(const l of L){const x=Math.max(l.c[0]-b[1],b[0]-l.c[1],0),z=Math.max(l.c[2]-b[5],b[4]-l.c[3],0),q=Math.hypot(x,z);if(x<=.6&&z<=.9&&q<bd){bd=q;best=l}}
-    if(!best){best=fresh.find(l=>Math.hypot(l.cx-cx,l.cz-cz)<1.2);if(!best){best={fresh:true,cx,cz,b:[...b],parts:[]};fresh.push(best)}else for(let k=0;k<6;k++)best.b[k]=k%2?Math.max(best.b[k],b[k]):Math.min(best.b[k],b[k])}
+    if(!best){best=fresh.find(l=>Math.hypot(Math.max(l.b[0]-b[1],b[0]-l.b[1],0),Math.max(l.b[4]-b[5],b[4]-l.b[5],0))<.5);if(!best){best={fresh:true,b:[...b],parts:[]};fresh.push(best)}else for(let k=0;k<6;k++)best.b[k]=k%2?Math.max(best.b[k],b[k]):Math.min(best.b[k],b[k])}
     if(best.fresh)best.parts.push([J,s]);else{J.take.set(s.r,best);taken++;log.push(['wheel',+d.toFixed(2),b.map(v=>+v.toFixed(2))])}}
-  if(fresh.length){const zm=L.reduce((q,l)=>q+(l.c[2]+l.c[3])/2,0)/L.length;
+  for(let again=true;again;){again=false;for(let i=0;i<fresh.length&&!again;i++)for(let j=i+1;j<fresh.length;j++){const A=fresh[i].b,B=fresh[j].b;if(Math.hypot(Math.max(A[0]-B[1],B[0]-A[1],0),Math.max(A[4]-B[5],B[4]-A[5],0))<.5){for(let k=0;k<6;k++)A[k]=k%2?Math.max(A[k],B[k]):Math.min(A[k],B[k]);fresh[i].parts.push(...fresh[j].parts);fresh.splice(j,1);again=true;break}}}   // the wheels of one bogie are one leg
+  if(seed&&fresh.length<2)fresh.length=0;   // a lone round thing is not an undercarriage
+  if(fresh.length){const zs=(L.length?L.map(l=>[(l.c[0]+l.c[1])/2,(l.c[2]+l.c[3])/2]):fresh.map(F=>[(F.b[0]+F.b[1])/2,(F.b[4]+F.b[5])/2])),mains=zs.filter(q=>Math.abs(q[0])>.5),zq=mains.length?mains:zs,zm=zq.reduce((q,v)=>q+v[1],0)/zq.length;
     for(const F of fresh){const b=F.b,cx=(b[0]+b[1])/2,cz=(b[4]+b[5])/2,pv=new THREE.Group();pv.name='gearleg';pv.position.set(cx,b[3],cz);root.add(pv);pv.updateMatrixWorld(true);
       const nose=Math.abs(cx)<.6&&cz>zm+1.5;pv.userData.leg=nose?(GD.n?gearRot(GD.n,0):{ax:[1,0,0],ang:-1.75}):Math.abs(cx)<.35?{ax:[1,0,0],ang:1.6}:GD.m?gearRot(GD.m,cx):{ax:[0,0,1],ang:-Math.sign(cx)*1.62};
       const yc=b[2]+.45*(b[3]-b[2]),l={pv,b,c:[b[0],b[1],b[4],b[5]]};L.push(l);legs.push(pv);for(const [J,s] of F.parts){J.take.set(s.r,l);taken++;log.push(['leg',0,s.b.map(v=>+v.toFixed(2))])}}}
   // 2) struts, braces and doors left on the airframe at a leg. At the wheels themselves: rods, links, doors, small fittings, loose tyres. A little further out, or right against the
   //    leg's own box: only clear rods and hanging plates; long doors and tall struts may sit a bit further fore and aft. Bulky things (cowlings, fairings, pods, stores) never
-  const dbg=globalThis.__tidyDbg?[]:null;
+  const dbg=globalThis.__tidyDbg?[]:null,KS=seed?2.2:1;   // the bogies of a heavy bomber found from its tyres: its beams and struts are that much thicker
   for(let pass=0;pass<2;pass++)for(const J of jobs){const W=J.W;   // twice: a door taken in the first round brings the rods that hold it within reach
     for(const s of J.sh.values()){if(s.hull||s.v.length<3||J.take.has(s.r)){if(dbg&&s.dg>.6&&s.dg<6&&!J.take.has(s.r))dbg.push(['skip',s.hull?1:0,s.b.map(v=>+v.toFixed(2)),s.v.length]);continue}const b=s.b;if(s.dg<.05)continue;
       if(s.big){   // a big upright plate hanging well below the hull right at a leg: a main gear door
@@ -8610,11 +8628,11 @@ function gearTidy(root,legs,P,id){if(!legs||!legs.length)return 0;const t0=perfo
       const ex=[hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2]],h=b[3]-b[2],vol=(b[1]-b[0])*h*(b[5]-b[4]);
       const foot=cx>lc[0]-.25&&cx<lc[1]+.25&&cz>lc[2]-.25&&cz<lc[3]+.25,inBox=cx>lb[0]-.2&&cx<lb[1]+.2&&cz>lb[4]-.2&&cz<lb[5]+.2;
       const rod=ex[1]<=.3&&ex[0]>=.3&&(Math.abs(ax[0][1])>=.26||h>=.45)&&d>=.15,plate=ex[2]<=.07&&ex[0]>=.3&&h>=.25&&d>=.15&&!(ex[0]>1.8&&h<.35);   // (a long low plate is a pylon, not a door)
-      const slab=ex[2]<=.2&&ex[0]>=.8&&h>=.5&&d>=.4;   // a door modelled with thickness
+      const slab=ex[2]<=.2*KS&&ex[0]>=.8&&h>=.5&&d>=.4;   // a door modelled with thickness
       const wheel=ex[0]>.25&&ex[0]<1.6&&Math.abs(ex[0]-ex[1])<.2*ex[0]&&ex[2]<.65*ex[0]&&ex[2]>.08&&b[2]<lb[2]+.35*(lb[3]-lb[2]);
       const longRod=ex[1]<=.2&&h>=.6&&d>=.3&&Math.abs(ax[0][1])>=.6;
       let kind=null;
-      if(foot&&d>=.13&&((ex[1]<=.45&&ex[0]>=.25)||(ex[2]<=.12&&ex[0]>=.3&&h>=.2&&d>=.2)||slab||vol<.08||wheel))kind='foot';
+      if(foot&&d>=.13&&((ex[1]<=.45*KS&&ex[0]>=.25)||(ex[2]<=.12&&ex[0]>=.3&&h>=.2&&d>=.2)||slab||vol<.08||wheel))kind='foot';
       else if((nearC||nearB)&&(rod||plate))kind=rod?'rod':'plate';
       else if(nearC&&slab)kind='slab';
       else if(gx<=.5&&gz<=1.2&&longRod)kind='longrod';
@@ -8635,6 +8653,18 @@ function gearTidy(root,legs,P,id){if(!legs||!legs.length)return 0;const t0=perfo
       new THREE.Matrix4().multiplyMatrices(l.pv.matrixWorld.clone().invert(),m.matrixWorld).decompose(gm.position,gm.quaternion,gm.scale);l.pv.add(gm)}
     const gk=g.clone();gk.setIndex(keep);m.geometry=gk}
   root.userData.tidy=log;root.userData.tidyMs=Math.round(performance.now()-t0);return taken}
+/* ================= MODEL TRIM: parts a model carries that must not be seen in flight =================
+   The Mirage 5 model has its underwing air brakes modelled fully open, with their jacks: four plates hanging under the wings all the time,
+   and a few small discs drawn in mid-air half a metre under the wings.
+   Boxes [x0,x1,y0,y1,z0,z1] in model space; triangles wholly inside are dropped. (The boxes lie clear below the wing skin.) */
+const MODEL_TRIM={mirage5:[[1.65,2.9,-1.95,-1.5,-4.8,-3.6],[-2.9,-1.65,-1.95,-1.5,-4.8,-3.6],[1.88,1.98,-1.75,-1.48,-2.24,-1.96],[-2.65,-2.55,-1.75,-1.48,-2.24,-1.96],[2.15,2.38,-2,-1.85,-3.42,-2.12],[-2.38,-2.15,-2,-1.85,-3.42,-2.12]]};
+function modelTrim(root,id){const BX=MODEL_TRIM[id];if(!BX)return 0;root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),a=new V3(),M4=new THREE.Matrix4();let cut=0;
+  root.traverse(m=>{if(!m.isMesh)return;const g=m.geometry,pos=g.attributes.position;if(!pos)return;const n=pos.count;M4.multiplyMatrices(inv,m.matrixWorld);const inn=new Uint8Array(n);let any=0;
+    for(let i=0;i<n;i++){a.fromBufferAttribute(pos,i).applyMatrix4(M4);for(const b of BX)if(a.x>=b[0]&&a.x<=b[1]&&a.y>=b[2]&&a.y<=b[3]&&a.z>=b[4]&&a.z<=b[5]){inn[i]=1;any=1;break}}
+    if(!any)return;const idx=g.index?g.index.array:null,nt=Math.floor((idx?idx.length:n)/3),keep=[];
+    for(let t=0;t<nt;t++){const i0=idx?idx[t*3]:t*3,i1=idx?idx[t*3+1]:t*3+1,i2=idx?idx[t*3+2]:t*3+2;if(inn[i0]&&inn[i1]&&inn[i2])cut++;else keep.push(i0,i1,i2)}
+    if(keep.length<nt*3){const gk=g.clone();gk.setIndex(keep);m.geometry=gk}});
+  return cut}
 /* ================= CINEMATIC SLOW MOTION (near misses, close kills) ================= */
 let sloEl=null;
 function sloOv(a){if(!sloEl){sloEl=document.createElement('div');sloEl.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:29;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 42%,rgba(8,10,14,.78) 100%);opacity:0;transition:none';document.body.appendChild(sloEl)}sloEl.style.opacity=a.toFixed(3)}
