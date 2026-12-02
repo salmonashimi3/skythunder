@@ -10,7 +10,7 @@ All 3D models come from Sketchfab uploads. This edition is **not for sale**: it 
 - Changes: every model was converted for the web (listed per model below). In the game, models may also be scaled, rotated, recoloured, split into moving parts (propellers, control surfaces, landing gear) or have parts hidden at runtime.
 - Provided "as is" by the creators, without warranties.
 
-## 3D models (264 files)
+## 3D models (265 files)
 
 | File | Model | Creator | Licence | Changes |
 |---|---|---|---|---|
@@ -106,6 +106,7 @@ All 3D models come from Sketchfab uploads. This edition is **not for sale**: it 
 | `models/f106.glb.js` | [f106.zip](https://sketchfab.com/3d-models/f106zip-7b006f00dfdd4b6da2f8fb6191436e76) | helijah | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Optimized for the game with glTF-Transform: textures re-encoded to WebP, meshes quantized, Meshopt-compressed |
 | `models/f111.glb.js` | [General Dynamics F-111F Aardvark](https://sketchfab.com/3d-models/general-dynamics-f-111f-aardvark-555f3b6e009440b49a4fc20ded6dd7f9) | Rhine_Lab_Muelsyse | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Optimized for the game with glTF-Transform: textures re-encoded to WebP, meshes quantized, Meshopt-compressed |
 | `models/f117.glb` (2 parts) | [F117 Nighthawk](https://sketchfab.com/3d-models/f117-nighthawk-f97abc471f094013a77a88a1191f890e) | agreene | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Optimized for the game with glTF-Transform: textures re-encoded to WebP, meshes quantized |
+| `models/f14` (9 parts) | [Grumman F-14D "Super Tomcat"](https://sketchfab.com/3d-models/grumman-f-14d-super-tomcat-74be89a104a34caabacb25a705708097) | KOG_THORNS | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Optimized for the game with glTF-Transform: textures re-encoded to WebP, meshes quantized |
 | `models/f14n.glb` (3 parts) | [Grumman F-14 Tomcat Fighter Jet](https://sketchfab.com/3d-models/grumman-f-14-tomcat-fighter-jet-ea556e61aebf4153b9b34cdb3a64b559) | Muhamad Mirza Arrafi | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Optimized for the game with glTF-Transform: textures re-encoded to WebP, meshes quantized, Meshopt-compressed |
 | `models/f15.glb.js` | [F 15 C (Pixy)](https://sketchfab.com/3d-models/f-15-c-pixy-b31c02e554f74ab68aa8610334c744c3) | Uxman | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Optimized for the game with glTF-Transform: textures re-encoded to WebP, meshes quantized |
 | `models/f15e.glb` (3 parts) | [McDonnell Douglas F-15 Eagle Fighter Jet](https://sketchfab.com/3d-models/mcdonnell-douglas-f-15-eagle-fighter-jet-703a300c4e0546429a9f9038b3344a5d) | Muhamad Mirza Arrafi | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Optimized for the game with glTF-Transform: textures re-encoded to WebP, meshes quantized, Meshopt-compressed |
