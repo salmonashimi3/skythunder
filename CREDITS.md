@@ -312,4 +312,6 @@ All 3D models come from Sketchfab uploads. This edition is **not for sale**: it 
 ## 음악 · Music
 
 - 로비 배경음악: 안토닌 드보르자크, 교향곡 9번 「신세계로부터」 4악장 (Allegro con fuoco). 녹음: Musopen, **퍼블릭 도메인**. 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Antonin_Dvorak_-_symphony_no._9_in_e_minor_%27from_the_new_world%27,_op._95_-_iv._allegro_con_fuoco.ogg) — 게임용으로 음량을 맞추고 MP3 112kbps로 다시 인코딩함 (`music/lobby_newworld4.mp3`).
+- 전투 배경음악: 리하르트 바그너, 「발퀴레의 기행」 (오페라 「발퀴레」 3막 전주곡). 녹음: 아메리칸 심포니 오케스트라, 에디슨 다이아몬드 디스크 80638 (1921), **퍼블릭 도메인**. 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Richard_Wagner_-_Ride_of_the_Valkyries.ogg) — 잡음을 조금 줄이고 음량을 맞춰 MP3로 다시 인코딩함 (`music/combat_valkyries.mp3`).
+- Battle music: Richard Wagner, "Ride of the Valkyries" — American Symphony Orchestra, Edison Diamond Disc 80638 (1921), public domain (via Wikimedia Commons), lightly de-noised and re-encoded.
 - Lobby music: Antonín Dvořák, Symphony No. 9 "From the New World", IV. Allegro con fuoco — Musopen recording, public domain (via Wikimedia Commons), loudness-matched and re-encoded.

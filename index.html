@@ -843,7 +843,7 @@ S.parts=Object.assign({eng:0,arm:0,gun:0,msl:0},S.parts||{});for(const k of['a4'
 function bombsFor(id,def=[['mk82',6]]){const L=BOMBS[id]||def;return S.premium?L.map(([t,n])=>[t,n+(MSL[t]&&MSL[t].nuke?1:0)]):L}   // premium pass: one more nuke on nuclear bombers
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 /* ================= UPDATE CHECK + UPDATE GIFT ================= */
-const BUILD_V='20261205040820';
+const BUILD_V='20261205042848';
 (function(){const GIFT='upd_20261201',N=99000;
   if(!S.gifts||typeof S.gifts!=='object')S.gifts={};
   if(!S.gifts[GIFT]){S.gifts[GIFT]=1;S.coins=(S.coins||0)+N;save();
@@ -10895,6 +10895,18 @@ sfx.music=function(on){const A=sfx.raw&&sfx.raw();if(!A)return;if(on){if(this._m
  addEventListener('pointerdown',()=>{if(B.want&&B.el&&B.el.paused&&!B.fail)B.el.play().catch(()=>{})});
  addEventListener('keydown',()=>{if(B.want&&B.el&&B.el.paused&&!B.fail)B.el.play().catch(()=>{})});
  globalThis.__bgm=B}
+/* battle BGM: Wagner · Ride of the Valkyries (1921 Edison recording, public domain) */
+{const C={el:null,gain:null,fail:false,on:false};const MODES=new Set(['free','match','story','custom','heli','trap']);
+ const want=()=>MODES.has(st.mode)&&S.music!==false&&S.combatMusic!==false&&!document.hidden;
+ const ramp=(v,tc)=>{const A=sfx.raw&&sfx.raw();if(C.gain&&A){C.gain.gain.cancelScheduledValues(A.ctx.currentTime);C.gain.gain.setTargetAtTime(v,A.ctx.currentTime,tc)}else if(C.el)C.el.volume=v};
+ const mk=A=>{if(C.el)return;C.el=new Audio('music/combat_valkyries.mp3');C.el.loop=true;C.el.preload='auto';C.el.crossOrigin='anonymous';C.el.addEventListener('error',()=>{C.fail=true});
+      const src=A.ctx.createMediaElementSource(C.el);C.gain=A.ctx.createGain();C.gain.gain.value=0;src.connect(C.gain).connect(A.master);C.el.load()};
+ const tick=()=>{if(C.fail)return;const w=want();const A0=sfx.raw&&sfx.raw();if(A0&&!C.el&&st.mode==='hangar')try{mk(A0)}catch(e){C.fail=true}   // fetch it while the player is still in the lobby
+  if(w&&!C.on){const A=sfx.raw&&sfx.raw();if(!A)return;try{mk(A);
+    C.on=true;C.el.currentTime=0;C.el.play().catch(()=>{});ramp(.42,1.2)}catch(e){C.fail=true}}
+  else if(!w&&C.on){C.on=false;ramp(0,.4);setTimeout(()=>{if(!C.on&&C.el)C.el.pause()},1500)}
+  else if(w&&C.on&&C.el&&C.el.paused)C.el.play().catch(()=>{})};
+ setInterval(tick,500);globalThis.__cbgm=C}
 
 try{if(window.__dbg)Object.assign(window.__dbg,{ORC,sfx,damage,tailScrape,fragHits,ground,H,explosion,fireball,camera,scene})}catch(e){}
 
