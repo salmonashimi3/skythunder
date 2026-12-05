@@ -843,7 +843,7 @@ S.parts=Object.assign({eng:0,arm:0,gun:0,msl:0},S.parts||{});for(const k of['a4'
 function bombsFor(id,def=[['mk82',6]]){const L=BOMBS[id]||def;return S.premium?L.map(([t,n])=>[t,n+(MSL[t]&&MSL[t].nuke?1:0)]):L}   // premium pass: one more nuke on nuclear bombers
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 /* ================= UPDATE CHECK + UPDATE GIFT ================= */
-const BUILD_V='20261203133406';
+const BUILD_V='20261205040820';
 (function(){const GIFT='upd_20261201',N=99000;
   if(!S.gifts||typeof S.gifts!=='object')S.gifts={};
   if(!S.gifts[GIFT]){S.gifts[GIFT]=1;S.coins=(S.coins||0)+N;save();
@@ -10882,6 +10882,20 @@ const ORC=(()=>{
   return{start,stop,render,BAR,on:()=>!!cur};
 })();
 sfx.music=function(on){const A=sfx.raw&&sfx.raw();if(!A)return;if(on){if(this._mus)return;this._mus=1;ORC.start(A)}else if(this._mus){this._mus=null;ORC.stop()}};
+/* lobby BGM: Dvořák · Symphony No. 9 iv (Musopen, public domain) */
+{const _m=sfx.music.bind(sfx);const B={el:null,gain:null,fail:false,want:false};
+ const freeMus=()=>{if(sfx._mus&&sfx._mus.bgm)sfx._mus=null};
+ sfx.music=function(on){if(B.fail)return _m(on);const A=sfx.raw&&sfx.raw();
+  if(on){try{if(!B.el){B.el=new Audio('music/lobby_newworld4.mp3');B.el.loop=true;B.el.preload='auto';B.el.crossOrigin='anonymous';
+      B.el.addEventListener('error',()=>{B.fail=true;freeMus();if(B.want)_m(true)});
+      if(A&&A.ctx){const src=A.ctx.createMediaElementSource(B.el);B.gain=A.ctx.createGain();B.gain.gain.value=0;src.connect(B.gain).connect(A.master)}else B.el.volume=.5}
+    B.want=true;if(B.gain&&A){B.gain.gain.cancelScheduledValues(A.ctx.currentTime);B.gain.gain.setTargetAtTime(.6,A.ctx.currentTime,.8)}
+    if(B.el.paused)B.el.play().catch(()=>{});if(!sfx._mus)sfx._mus={bgm:1}}catch(e){B.fail=true;freeMus();_m(true)}}
+  else{B.want=false;if(B.el){if(B.gain&&A){B.gain.gain.cancelScheduledValues(A.ctx.currentTime);B.gain.gain.setTargetAtTime(0,A.ctx.currentTime,.35);setTimeout(()=>{if(!B.want)B.el.pause()},1600)}else B.el.pause()}freeMus();_m(false)}};
+ addEventListener('pointerdown',()=>{if(B.want&&B.el&&B.el.paused&&!B.fail)B.el.play().catch(()=>{})});
+ addEventListener('keydown',()=>{if(B.want&&B.el&&B.el.paused&&!B.fail)B.el.play().catch(()=>{})});
+ globalThis.__bgm=B}
+
 try{if(window.__dbg)Object.assign(window.__dbg,{ORC,sfx,damage,tailScrape,fragHits,ground,H,explosion,fireball,camera,scene})}catch(e){}
 
 window.__game={getModel,withLoading,NET,H,hModel:()=>hModel,st,S,units:()=>units,player:()=>player,update,THREE,aimDir,startMatch,startTutorial,toHangar,save,quality:()=>({GQ,auto:qAuto(),lvl:QA.cur,slow:+QA.slow.toFixed(2),qms:+QA.ms.toFixed(1),dyn:+DYN.s.toFixed(2),pr:+renderer.getPixelRatio().toFixed(2),sh:renderer.shadowMap.enabled,frameMs:+rafAvg.toFixed(1)})};

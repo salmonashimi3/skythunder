@@ -307,3 +307,9 @@ All 3D models come from Sketchfab uploads. This edition is **not for sale**: it 
 | Hangar music 「출격 전야」 (Eve of the Sortie), also the end-credits music | An original orchestral march composed for this game; it is synthesized live in the browser with the Web Audio API (horns, trumpets, trombones, strings, choir, harp, timpani, snare, bass drum, cymbals) — no recordings or samples | Original work of this game |
 
 > There is no music while flying (engine, radio and warning sounds only). The old phonk lobby song and its synthesized vocal shouts are no longer in the game.
+
+
+## 음악 · Music
+
+- 로비 배경음악: 안토닌 드보르자크, 교향곡 9번 「신세계로부터」 4악장 (Allegro con fuoco). 녹음: Musopen, **퍼블릭 도메인**. 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Antonin_Dvorak_-_symphony_no._9_in_e_minor_%27from_the_new_world%27,_op._95_-_iv._allegro_con_fuoco.ogg) — 게임용으로 음량을 맞추고 MP3 112kbps로 다시 인코딩함 (`music/lobby_newworld4.mp3`).
+- Lobby music: Antonín Dvořák, Symphony No. 9 "From the New World", IV. Allegro con fuoco — Musopen recording, public domain (via Wikimedia Commons), loudness-matched and re-encoded.
