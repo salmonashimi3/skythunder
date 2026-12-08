@@ -315,3 +315,7 @@ All 3D models come from Sketchfab uploads. This edition is **not for sale**: it 
 - 전투 배경음악: 리하르트 바그너, 「발퀴레의 기행」 (오페라 「발퀴레」 3막 전주곡). 녹음: 아메리칸 심포니 오케스트라, 에디슨 다이아몬드 디스크 80638 (1921), **퍼블릭 도메인**. 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Richard_Wagner_-_Ride_of_the_Valkyries.ogg) — 잡음을 조금 줄이고 음량을 맞춰 MP3로 다시 인코딩함 (`music/combat_valkyries.mp3`).
 - Battle music: Richard Wagner, "Ride of the Valkyries" — American Symphony Orchestra, Edison Diamond Disc 80638 (1921), public domain (via Wikimedia Commons), lightly de-noised and re-encoded.
 - Lobby music: Antonín Dvořák, Symphony No. 9 "From the New World", IV. Allegro con fuoco — Musopen recording, public domain (via Wikimedia Commons), loudness-matched and re-encoded.
+
+## 미스텔 · Mistel
+
+- `models/ju88.glb.js`: [Ju88](https://sketchfab.com/3d-models/ju88-9d7456f25298471aa7b736f2e1c3ffd9) by manilov.ap, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 미스텔(Fw 190 + Ju 88)의 아래쪽 폭격기로 사용. 원본 그대로 넣고 게임에서 방향과 크기만 맞춤.

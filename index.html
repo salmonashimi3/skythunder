@@ -843,8 +843,8 @@ S.parts=Object.assign({eng:0,arm:0,gun:0,msl:0},S.parts||{});for(const k of['a4'
 function bombsFor(id,def=[['mk82',6]]){const L=BOMBS[id]||def;return S.premium?L.map(([t,n])=>[t,n+(MSL[t]&&MSL[t].nuke?1:0)]):L}   // premium pass: one more nuke on nuclear bombers
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 /* ================= UPDATE CHECK + UPDATE GIFT ================= */
-const BUILD_V='20261205042848';
-(function(){const GIFT='upd_20261201',N=99000;
+const BUILD_V='20261208070049';
+(function(){const GIFT='upd_20261208',N=10000;
   if(!S.gifts||typeof S.gifts!=='object')S.gifts={};
   if(!S.gifts[GIFT]){S.gifts[GIFT]=1;S.coins=(S.coins||0)+N;save();
     setTimeout(()=>{try{toast('업데이트 기념 선물 · 코인 +'+N.toLocaleString()+'개를 받았어요!')}catch(e){}},5200)}
@@ -2671,7 +2671,7 @@ const TANKER_P={id:'kc46',name:'KC-46A Pegasus',nation:'USA',file:'models/kc46.g
 const CARGO_P={id:'c400',name:'C-130 보급기',nation:'USA',file:'models/c400.glb',yaw:53,len:29.8,gear:false,hp:420,mil:5,ab:0,turn:.3,gun:null,msl:[],flr:0,eye:[0,'eye',.8],noz:[],nozR:.6};
 // Tu-95MS bomber (Sketchfab "Ukrainian Tu-95MS" by 42manako, CC-BY-4.0); nose points -x in the file
 const TU95_P={id:'tu95',name:'Tu-95MS',nation:'RUS',file:'models/tu95.glb',yaw:90,len:46.2,gear:false,hp:900,mil:7,ab:0,turn:.25,gun:null,msl:[],flr:24,eye:[0,'eye',.8],noz:[],nozR:.6};
-const ALLP=[...PLANES,TANKER_P,CARGO_P,TU95_P];
+const JU88_P={id:'ju88',name:'Ju 88 A-4',nation:'GER',file:'models/ju88.glb',yaw:128.7,len:14.4,gear:false,hp:200,mil:5,ab:0,turn:.4,gun:null,msl:[],flr:0,eye:[0,'eye',.6],noz:[],nozR:.3};const ALLP=[...PLANES,TANKER_P,CARGO_P,TU95_P,JU88_P];
 function bakeSkins(root){ // some files ship as skinned meshes; freeze them into plain meshes so clones sit where their parent puts them
   root.updateMatrixWorld(true);const list=[];root.traverse(o=>{if(o.isSkinnedMesh)list.push(o)});
   for(const sm of list){sm.skeleton.update();const g=sm.geometry.clone();const n=g.attributes.position.count;const arr=new Float32Array(n*3);const v=new THREE.Vector3();
@@ -4730,7 +4730,7 @@ function dropBomb(P){const slot=P.msl[st.slot];if(!slot||slot.n<=0)return;P.bayT
 function bombStep(p,v,dt,S,t){v.y-=G*dt;v.multiplyScalar(Math.exp(-dt*.04));
   if(S&&S.chute&&t>1.2){const k=Math.exp(-dt*.6);v.x*=k;v.z*=k;if(v.y<-70)v.y+=(-70-v.y)*(1-Math.exp(-dt*1.5))}   // retard chute: slows the fall so you can get away
   p.addScaledVector(v,dt)}
-function updBombs(dt){updNukes(dt);try{wpnTick(dt)}catch(e){}for(let i=bombs.length-1;i>=0;i--){const b=bombs[i],S=MSL[b.type]||MSL.mk82;b.t+=dt;
+function updBombs(dt){updNukes(dt);try{mistelTick(dt)}catch(e){}try{wpnTick(dt)}catch(e){}for(let i=bombs.length-1;i>=0;i--){const b=bombs[i],S=MSL[b.type]||MSL.mk82;b.t+=dt;
     if(b.g&&b.t>.4){const lased=b.gps||b.owner.alive&&TGP.on&&(b.g.isGT?TGP.lock===b.g&&b.g.alive:!TGP.lock);   // laser guidance only while the pod keeps the spot on it
       if(lased){const tp=b.g.isGT?b.g.pos:b.g,h=b.p.y-tp.y,vy=b.v.y,tg=Math.max((vy+Math.sqrt(Math.max(vy*vy+2*G*h,0)))/G,.6);   // steer so the ballistic impact point walks onto the spot
         const mx=tp.x-(b.p.x+b.v.x*tg),mz=tp.z-(b.p.z+b.v.z*tg),a=_v.set(2*mx/(tg*tg),0,2*mz/(tg*tg));if(a.length()>12)a.setLength(12);b.v.addScaledVector(a,dt);b.m.rotation.z+=dt}else b.g=null}
@@ -8705,6 +8705,27 @@ function boxInstance(M,team){const L0=M.len||15,S0=M.span||L0*.7,k=L0+'_'+S0;let
     g=BOXG[k]=[fus,wing,ht,vt]}
   const grp=new THREE.Group(),L=new THREE.Group(),R=new THREE.Group();grp.add(L,R);const m=boxMat[team?1:0];for(const q of g){const o=new THREE.Mesh(q,m);o.castShadow=false;o.receiveShadow=false;o.userData.box=true;grp.add(o)}
   return{grp,L,R,gearNodes:[],setK:()=>{},prop:null,box:true}}
+/* ================= MISTEL: the Fw 190 flies the pair; the bomb key lets the Ju 88 go ================= */
+const MISTEL={geo:null,gap:1.5};
+function mistelGeo(fw,ju){if(MISTEL.geo)return MISTEL.geo;const rc=new THREE.Raycaster();const yAt=(root,x,z,top)=>{root.updateMatrixWorld(true);rc.set(new V3(x,top?80:-80,z),new V3(0,top?-1:1,0));const r=rc.intersectObject(root,true);return r.length?r[0].point.y:null};
+  const fwBot=yAt(fw.root,0,0,false)??-.8,juTop=yAt(ju.root,0,.5,true)??1,juBot=ju.box?ju.box.min.y:-2.7;
+  return MISTEL.geo={dy:fwBot-MISTEL.gap-juTop,juTop,juBot,fwBot}}
+function mistelJu(u){if(u._mj||u._mjBusy||u._mjGone)return;u._mjBusy=true;
+  Promise.resolve(getModel('ju88')).then(M=>{u._mjBusy=false;if(!u.alive||u._mjGone||u._mj||!u.grp)return;const g=mistelGeo(u.M,M),inst=lightInstance(M,null),h=new THREE.Group();h.add(inst.grp);
+    const sm=new THREE.MeshStandardMaterial({color:'#4b504a',roughness:.75,metalness:.2});   // the three struts that carry the fighter
+    for(const [x,z,tx] of [[.75,1.1,.25],[-.75,1.1,-.25],[0,-2.3,0]]){const a=new V3(x,g.juTop-.15,z),b=new V3(x-tx,g.juTop+MISTEL.gap+.2,z*.6),c=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,a.distanceTo(b),6),sm);
+      c.position.copy(a).add(b).multiplyScalar(.5);c.quaternion.setFromUnitVectors(new V3(0,1,0),b.clone().sub(a).normalize());c.castShadow=true;h.add(c)}
+    h.traverse(o=>{if(o.isMesh){o.castShadow=true;o.userData.frame=true}});h.position.set(0,g.dy,0);u.grp.add(h);u._mj=h}).catch(()=>{u._mjBusy=false;u._mjGone=true})}
+function mistelTick(dt){
+  for(const u of units){if(!u||!u.P||u.P.id!=='mistel'||!u.alive||!u.M)continue;const slot=u.msl&&u.msl.find&&u.msl.find(m=>m.type==='mistel'),has=!!(slot&&slot.n>0)&&!u._mjGone;
+    if(u.wpn)for(const w of u.wpn)if(w.type==='mistel'&&w.m)w.m.visible=false;   // no little bomb under the fighter: the bomber is the bomb
+    if(has&&!u._mj&&!u.boxy)mistelJu(u);
+    if(u.M.gearH0===undefined)u.M.gearH0=u.M.gearH||1;if(MISTEL.geo)u.M.gearH=has?-(MISTEL.geo.dy+MISTEL.geo.juBot)+.05:u.M.gearH0;   // on the ground the pair stands on the bomber's wheels
+    if(!has&&!u._mjFree){u._mjFree=true;if(u._mj){u._mj.parent&&u._mj.parent.remove(u._mj);u._mj=null}if(u.st){u.st.mil*=4.4/3.6;u.st.turn=1.0}}}   // rid of 9 tonnes: it flies like an Fw 190 again
+  for(const b of bombs){if(b.type!=='mistel')continue;
+    if(!b.mist){b.mist=1;const u=b.owner;if(u){const h=u._mj;u._mjGone=true;if(h){u.grp.updateMatrixWorld(true);const p=h.getWorldPosition(new V3());scene.remove(b.m);u.grp.remove(h);scene.add(h);h.position.copy(p);b.m=h;b.p.copy(p);u._mj=null}b.v.copy(u.vel)}
+      if(u===player)feed('미스텔 분리! Ju 88이 그대로 날아간다 · 폭발 반경 150m · 빨리 벗어나!','#ffb547')}
+    if(b.hs===undefined)b.hs=Math.hypot(b.v.x,b.v.z);const hs=Math.hypot(b.v.x,b.v.z);if(hs>1){b.v.x*=b.hs/hs;b.v.z*=b.hs/hs}b.v.y+=G*dt*.82}}   // the bomber flies on under its own engines: it sinks slowly instead of dropping
 /* ================= CINEMATIC SLOW MOTION (near misses, close kills) ================= */
 let sloEl=null;
 function sloOv(a){if(!sloEl){sloEl=document.createElement('div');sloEl.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:29;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 42%,rgba(8,10,14,.78) 100%);opacity:0;transition:none';document.body.appendChild(sloEl)}sloEl.style.opacity=a.toFixed(3)}
