@@ -843,7 +843,7 @@ S.parts=Object.assign({eng:0,arm:0,gun:0,msl:0},S.parts||{});for(const k of['a4'
 function bombsFor(id,def=[['mk82',6]]){const L=BOMBS[id]||def;return S.premium?L.map(([t,n])=>[t,n+(MSL[t]&&MSL[t].nuke?1:0)]):L}   // premium pass: one more nuke on nuclear bombers
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 /* ================= UPDATE CHECK + UPDATE GIFT ================= */
-const BUILD_V='20261208070049';
+const BUILD_V='20261208100634';
 (function(){const GIFT='upd_20261208',N=10000;
   if(!S.gifts||typeof S.gifts!=='object')S.gifts={};
   if(!S.gifts[GIFT]){S.gifts[GIFT]=1;S.coins=(S.coins||0)+N;save();
@@ -3459,6 +3459,9 @@ const MAXB=4000,bullets=[],_bdg=new V3();
 const trGeo=new THREE.BufferGeometry(),trPos=new Float32Array(MAXB*6),trCol=new Float32Array(MAXB*6);
 trGeo.setAttribute('position',new THREE.BufferAttribute(trPos,3).setUsage(THREE.DynamicDrawUsage));trGeo.setAttribute('color',new THREE.BufferAttribute(trCol,3).setUsage(THREE.DynamicDrawUsage));
 const tracers=new THREE.LineSegments(trGeo,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));tracers.frustumCulled=false;scene.add(tracers);
+const glP=new Float32Array(MAXB*3),glC=new Float32Array(MAXB*3),glGeo=new THREE.BufferGeometry();glGeo.setAttribute('position',new THREE.BufferAttribute(glP,3).setUsage(THREE.DynamicDrawUsage));glGeo.setAttribute('color',new THREE.BufferAttribute(glC,3).setUsage(THREE.DynamicDrawUsage));
+const glTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,240,200,.85)');g.addColorStop(.6,'rgba(255,170,80,.25)');g.addColorStop(1,'rgba(255,120,40,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
+const trGlow=new THREE.Points(glGeo,new THREE.PointsMaterial({size:1.5,sizeAttenuation:true,map:glTex,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));trGlow.frustumCulled=false;scene.add(trGlow);
 // prop fighters: wing guns converge on the enemy right in front of the nose (40-600 m), like a real gun harmonisation set for close dogfights
 function gunConv(ac){if(!ac.P||!ac.P.prop)return 0;const now=st.time||0;if(ac._cvT!=null&&now-ac._cvT<.12)return ac._cv;ac._cvT=now;
   const f=ac.fwd(_gcF);let best=300;for(const t of units){if(!t.alive||t===ac||t.team===ac.team)continue;const d=_gcD.subVectors(t.pos,ac.pos).length();if(d>700||d<1)continue;if(_gcD.dot(f)/d>.985&&d<best)best=d}
@@ -3475,7 +3478,12 @@ function fireGun(ac,spread){
   f.x+=rnd(-spread,spread);f.y+=rnd(-spread,spread);f.z+=rnd(-spread,spread);f.normalize();
   if(bullets.length<MAXB)bullets.push({p,o:p.clone(),v:f.multiplyScalar(g.spd).add(ac.vel),life:pr?1.3:2.6,owner:ac,dmg:g.dmg*(ac.isPlayer?1:.7),big:g.dmg>12,vis:!!ac.netRemote,
     pr,L0:pr?1.3:2.6,gs:g.spd,iv:pr?ac.vel.clone():null});
+  if(ac.isPlayer||p.distanceToSquared(camera.position)<6.4e5){const big=g.dmg>12,fw=ac.fwd(_mfF),k=big?1.5:1;   // muzzle flash: a hot core, a longer tongue ahead of the barrel, and a wisp of gun smoke
+    fire.emit(p,_mfV.copy(ac.vel).addScaledVector(fw,18),.55*k,.2*k,.045,1,.9,.6,1,0,0);fire.emit(_mfP.copy(p).addScaledVector(fw,.5*k),_mfV.copy(ac.vel).addScaledVector(fw,55),.4*k,.08,.06,1,.72,.3,.9,0,0);
+    if(Math.random()<.5)fire.emit(_mfP.copy(p).addScaledVector(fw,1.1*k),_mfV.copy(ac.vel).addScaledVector(fw,90),.22*k,.05,.07,1,.6,.2,.7,0,0);
+    if(Math.random()<.14)smoke.emit(p,_mfV.copy(ac.vel).multiplyScalar(.97),.2,1.1*k,.4,.8,.8,.8,.13,1.5,.3)}
   return p}
+const _mfF=new V3(),_mfV=new V3(),_mfP=new V3();
 const missiles=[],flares=[];
 function launchMissile(ac,type,target){ac.mslBayT=1.8;ac.mslBayIr=!!(MSL[type]&&MSL[type].ir);if(NET.on&&!ac.netRemote)NET.ev({k:'msl',from:ac.nid,to:target&&target.nid,mt:type});
   const s=MSL[type];const off=ac.mslOffsets[ac.mslSide=(ac.mslSide+1)%2];const rel=wpnRelease(ac,type),bay=!rel&&ac.M&&WPN_BAY.has(ac.M.id);
@@ -6042,9 +6050,9 @@ function update(dt){
     if(u.g>4.2&&u.speed>150&&u.pos.distanceToSquared(camera.position)<4e6){const k=clamp((u.g-4.2)/3,0,1);for(const sx of[1,-1]){const tip=_v.set(sx*u.M.span*.48,.1,-u.M.len*.12).applyQuaternion(u.q).add(u.pos);const tw=(st.time||0)*9+sx;for(let j=0;j<6;j++){_v4.copy(tip).addScaledVector(u.vel,-dt*j/6);_v4.y+=Math.sin(tw+j)*.06;smoke.emit(_v4,_v2.copy(u.vel).multiplyScalar(.96),.14+k*.16,.5+k*.9,1.6+k*2.2,1,1,1,.3+k*.35,0)}}}   // wingtip vortices: thin white threads off the tips in a hard pull
     if(u.hp<u.st.hp*.4){u.smokeT=(u.smokeT||0)-dt;if(u.smokeT<=0){u.smokeT=.06;const p=_v.set(0,0,-u.M.len*.45).applyQuaternion(u.q).add(u.pos);smoke.emit(p,_v2.copy(u.vel).multiplyScalar(.7),2,14,3,.18,.18,.18,.6,.6,1)}}}
   smoke.update(dt);fire.update(dt);
-  const n=bullets.length;for(let i=0;i<n;i++){const b=bullets[i],j=i*6;trPos[j]=b.p.x;trPos[j+1]=b.p.y;trPos[j+2]=b.p.z;const tl=_v.copy(b.v).sub(b.owner.vel).multiplyScalar(.03);
-    trPos[j+3]=b.p.x-tl.x;trPos[j+4]=b.p.y-tl.y;trPos[j+5]=b.p.z-tl.z;const bl=b.owner.team===0;trCol[j]=bl?1:1;trCol[j+1]=bl?.78:.4;trCol[j+2]=bl?.4:.3;trCol[j+3]=.4;trCol[j+4]=.2;trCol[j+5]=.05}
-  trGeo.setDrawRange(0,n*2);trGeo.attributes.position.needsUpdate=trGeo.attributes.color.needsUpdate=true;
+  const n=bullets.length;for(let i=0;i<n;i++){const b=bullets[i],j=i*6;trPos[j]=b.p.x;trPos[j+1]=b.p.y;trPos[j+2]=b.p.z;const tl=_v.copy(b.v).sub(b.owner.vel).multiplyScalar(b.big?.06:.045);{const q=i*3,bl2=b.owner.team===0;glP[q]=b.p.x;glP[q+1]=b.p.y;glP[q+2]=b.p.z;glC[q]=1;glC[q+1]=bl2?.85:.5;glC[q+2]=bl2?.55:.35}
+    trPos[j+3]=b.p.x-tl.x;trPos[j+4]=b.p.y-tl.y;trPos[j+5]=b.p.z-tl.z;const bl=b.owner.team===0;trCol[j]=bl?1:1;trCol[j+1]=bl?.78:.4;trCol[j+2]=bl?.4:.3;trCol[j+3]=.6;trCol[j+4]=bl?.3:.18;trCol[j+5]=.06}
+  glGeo.setDrawRange(0,n);glGeo.attributes.position.needsUpdate=glGeo.attributes.color.needsUpdate=true;trGeo.setDrawRange(0,n*2);trGeo.attributes.position.needsUpdate=trGeo.attributes.color.needsUpdate=true;
   st.hitT-=dt;st.dmgT-=dt;st.shake*=Math.exp(-dt*5);for(const f of st.feed)f.life-=dt;st.feed=st.feed.filter(f=>f.life>0);if(st.chat){for(const c of st.chat)c.life-=dt;st.chat=st.chat.filter(c=>c.life>0)}
   if(st.mode==='match'&&!st.nuke){if(st.coop)coopRules(dt);else matchRules()}else if(st.mode==='tutorial')tutorial(dt);else if(st.mode==='story')storyRules(dt);else if(st.mode==='custom')customRules(dt);
   updFx(dt);
@@ -7402,7 +7410,7 @@ function heliUpdate(dt){const Hh2=HELI;st.time+=dt;Hh2.t+=dt;const tk=touch;
   smoke.update(dt);fire.update(dt);
   // tracers: ours orange-red, NVA green
   let n=0;const put=(b,r,g2,bl)=>{if(n>=MAXB)return;const j=n*6,tl=_v.copy(b.v).multiplyScalar(.022);trPos[j]=b.p.x;trPos[j+1]=b.p.y;trPos[j+2]=b.p.z;trPos[j+3]=b.p.x-tl.x;trPos[j+4]=b.p.y-tl.y;trPos[j+5]=b.p.z-tl.z;trCol[j]=r;trCol[j+1]=g2;trCol[j+2]=bl;trCol[j+3]=r*.3;trCol[j+4]=g2*.3;trCol[j+5]=bl*.3;n++};
-  for(const b of HBUL)if(b.tr)put(b,1,.55,.25);for(const b of EBUL)if(b.tr)put(b,.35,1,.35);trGeo.setDrawRange(0,n*2);trGeo.attributes.position.needsUpdate=trGeo.attributes.color.needsUpdate=true;
+  for(const b of HBUL)if(b.tr)put(b,1,.55,.25);for(const b of EBUL)if(b.tr)put(b,.35,1,.35);glGeo.setDrawRange(0,0);trGeo.setDrawRange(0,n*2);trGeo.attributes.position.needsUpdate=trGeo.attributes.color.needsUpdate=true;
   sfx.rotor&&sfx.rotor(Hh2.alive?clamp(Hh2.rpm,0,1)*(.55+.45*clamp(Math.hypot(Hh2.vel.x,Hh2.vel.z)/60+Math.abs(Hh2.vel.y)/20,0,1)):Hh2.rpm*.3,Hh2.rpm*10.8);
   st.hitT-=dt;st.dmgT-=dt;st.shake*=Math.exp(-dt*5);for(const f of st.feed)f.life-=dt;st.feed=st.feed.filter(f=>f.life>0);if(st.callout)st.callout.life-=dt;updRadio(dt)}
 const _eH=()=>new THREE.Euler(-HELI.pitch,HELI.yaw,HELI.roll,'YXZ');   // pitch < 0 = nose down (flying forward)
@@ -8716,16 +8724,21 @@ function mistelJu(u){if(u._mj||u._mjBusy||u._mjGone)return;u._mjBusy=true;
     for(const [x,z,tx] of [[.75,1.1,.25],[-.75,1.1,-.25],[0,-2.3,0]]){const a=new V3(x,g.juTop-.15,z),b=new V3(x-tx,g.juTop+MISTEL.gap+.2,z*.6),c=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,a.distanceTo(b),6),sm);
       c.position.copy(a).add(b).multiplyScalar(.5);c.quaternion.setFromUnitVectors(new V3(0,1,0),b.clone().sub(a).normalize());c.castShadow=true;h.add(c)}
     h.traverse(o=>{if(o.isMesh){o.castShadow=true;o.userData.frame=true}});h.position.set(0,g.dy,0);u.grp.add(h);u._mj=h}).catch(()=>{u._mjBusy=false;u._mjGone=true})}
-function mistelTick(dt){
+function mistelUnits(){
   for(const u of units){if(!u||!u.P||u.P.id!=='mistel'||!u.alive||!u.M)continue;const slot=u.msl&&u.msl.find&&u.msl.find(m=>m.type==='mistel'),has=!!(slot&&slot.n>0)&&!u._mjGone;
     if(u.wpn)for(const w of u.wpn)if(w.type==='mistel'&&w.m)w.m.visible=false;   // no little bomb under the fighter: the bomber is the bomb
     if(has&&!u._mj&&!u.boxy)mistelJu(u);
+    if(has&&(u.gearBroken||u.gearGone||u.hydOut)){u._mjGB=u._mjGB||!!u.gearBroken;u._mjGG=u._mjGG||!!u.gearGone;u._mjHO=u._mjHO||!!u.hydOut;u.gearBroken=false;u.gearGone=false;u.hydOut=false;   // the pair lands on the bomber's wheels, whatever happened to the fighter's own gear
+      if(u===player&&!u._mjGmsg){u._mjGmsg=1;feed('Fw 190 랜딩기어 파손 · Ju 88이 붙어 있는 동안은 Ju 88 바퀴로 착륙할 수 있어요','#7dffa0')}}
     if(u.M.gearH0===undefined)u.M.gearH0=u.M.gearH||1;if(MISTEL.geo)u.M.gearH=has?-(MISTEL.geo.dy+MISTEL.geo.juBot)+.05:u.M.gearH0;   // on the ground the pair stands on the bomber's wheels
-    if(!has&&!u._mjFree){u._mjFree=true;if(u._mj){u._mj.parent&&u._mj.parent.remove(u._mj);u._mj=null}if(u.st){u.st.mil*=4.4/3.6;u.st.turn=1.0}}}   // rid of 9 tonnes: it flies like an Fw 190 again
+    if(!has&&!u._mjFree){u._mjFree=true;if(u._mj){u._mj.parent&&u._mj.parent.remove(u._mj);u._mj=null}if(u.st){u.st.mil*=4.4/3.6;u.st.turn=1.0}if(u._mjGB)u.gearBroken=true;if(u._mjGG)u.gearGone=true;if(u._mjHO)u.hydOut=true;if(u===player&&(u._mjGB||u._mjGG||u._mjHO))feed('Ju 88 분리 · Fw 190 기어는 부서진 상태 그대로예요 · 착륙은 동체착륙','#ffb547')}}   // rid of 9 tonnes: it flies like an Fw 190 again
+}
+function mistelTick(dt){   // bombs first: the bomber must still be attached when its release is seen
   for(const b of bombs){if(b.type!=='mistel')continue;
     if(!b.mist){b.mist=1;const u=b.owner;if(u){const h=u._mj;u._mjGone=true;if(h){u.grp.updateMatrixWorld(true);const p=h.getWorldPosition(new V3());scene.remove(b.m);u.grp.remove(h);scene.add(h);h.position.copy(p);b.m=h;b.p.copy(p);u._mj=null}b.v.copy(u.vel)}
       if(u===player)feed('미스텔 분리! Ju 88이 그대로 날아간다 · 폭발 반경 150m · 빨리 벗어나!','#ffb547')}
-    if(b.hs===undefined)b.hs=Math.hypot(b.v.x,b.v.z);const hs=Math.hypot(b.v.x,b.v.z);if(hs>1){b.v.x*=b.hs/hs;b.v.z*=b.hs/hs}b.v.y+=G*dt*.82}}   // the bomber flies on under its own engines: it sinks slowly instead of dropping
+    if(b.hs===undefined)b.hs=Math.hypot(b.v.x,b.v.z);const hs=Math.hypot(b.v.x,b.v.z);if(hs>1){b.v.x*=b.hs/hs;b.v.z*=b.hs/hs}b.v.y+=G*dt*.82}
+  mistelUnits()}   // the bomber flies on under its own engines: it sinks slowly instead of dropping
 /* ================= CINEMATIC SLOW MOTION (near misses, close kills) ================= */
 let sloEl=null;
 function sloOv(a){if(!sloEl){sloEl=document.createElement('div');sloEl.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:29;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 42%,rgba(8,10,14,.78) 100%);opacity:0;transition:none';document.body.appendChild(sloEl)}sloEl.style.opacity=a.toFixed(3)}
@@ -9456,7 +9469,7 @@ function svUpdate(dt){const Hh2=HELI;st.time+=dt;Hh2.t+=dt;SV.t+=dt;const I=svIn
   const al=Hh2.alive;Hh2.alive=false;updHeliShots(dt);Hh2.alive=al;
   svSoldiers(dt);svRescue(dt);updFx(dt);smoke.update(dt);fire.update(dt);
   let n=0;const put=(b,r,g2,bl)=>{if(n>=MAXB)return;const j=n*6,tl=_v.copy(b.v).multiplyScalar(.022);trPos[j]=b.p.x;trPos[j+1]=b.p.y;trPos[j+2]=b.p.z;trPos[j+3]=b.p.x-tl.x;trPos[j+4]=b.p.y-tl.y;trPos[j+5]=b.p.z-tl.z;trCol[j]=r;trCol[j+1]=g2;trCol[j+2]=bl;trCol[j+3]=r*.3;trCol[j+4]=g2*.3;trCol[j+5]=bl*.3;n++};
-  for(const b of HBUL)if(b.tr)put(b,1,.55,.25);for(const b of EBUL)if(b.tr)put(b,.35,1,.35);trGeo.setDrawRange(0,n*2);trGeo.attributes.position.needsUpdate=trGeo.attributes.color.needsUpdate=true;
+  for(const b of HBUL)if(b.tr)put(b,1,.55,.25);for(const b of EBUL)if(b.tr)put(b,.35,1,.35);glGeo.setDrawRange(0,0);trGeo.setDrawRange(0,n*2);trGeo.attributes.position.needsUpdate=trGeo.attributes.color.needsUpdate=true;
   const R=SV.resc;sfx.rotor&&sfx.rotor(R?clamp(1-R.pos.distanceTo(SV.pos)/2600,0,1)*.9:0,10.8);
   st.hitT-=dt;st.dmgT-=dt;st.shake*=Math.exp(-dt*5);for(const f of st.feed)f.life-=dt;st.feed=st.feed.filter(f=>f.life>0);if(st.callout)st.callout.life-=dt;updRadio(dt)}
 function svFall(dt,I){const U=SV.ch.userData;const tv=_v.copy(I.mv).multiplyScalar(5.5);SV.vel.x+=(tv.x-SV.vel.x)*Math.min(1,dt*1.2);SV.vel.z+=(tv.z-SV.vel.z)*Math.min(1,dt*1.2);SV.vel.y=-6.8-(I.f>0?1.2:0);
