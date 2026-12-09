@@ -843,7 +843,7 @@ S.parts=Object.assign({eng:0,arm:0,gun:0,msl:0},S.parts||{});for(const k of['a4'
 function bombsFor(id,def=[['mk82',6]]){const L=BOMBS[id]||def;return S.premium?L.map(([t,n])=>[t,n+(MSL[t]&&MSL[t].nuke?1:0)]):L}   // premium pass: one more nuke on nuclear bombers
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 /* ================= UPDATE CHECK + UPDATE GIFT ================= */
-const BUILD_V='20261208100634';
+const BUILD_V='20261209091620';
 (function(){const GIFT='upd_20261208',N=10000;
   if(!S.gifts||typeof S.gifts!=='object')S.gifts={};
   if(!S.gifts[GIFT]){S.gifts[GIFT]=1;S.coins=(S.coins||0)+N;save();
@@ -3182,7 +3182,7 @@ const FMDB={_:[420,.6,1,1.5,26,8,220,1],
 let massR=u=>(.7+.3*clamp(u.fuel??.5,0,1))/.85;
 const COBRA=new Set(['su27','su30','su35','su57','mig29','f22','su33','su47','mig35','mig144','su27s','su30sm','su35s','su57f','su37','j11','j15','f15smtd']);
 // cobra (Pugachev): limiter off, nose snaps up past 90° AoA, the jet nearly stops, then the nose comes back down
-function startCobra(u){if(!u||!u.alive||u.ground||u.cobra)return false;if(u.P.prop||u.P.bomber||u.P.heli||u.P.cargo||(u!==player&&!(COBRA.has(u.P.id)||u.P.tvc))){if(u===player)callout('코브라: 프롭기·폭격기는 못 해요 (제트 전투기만)','#ffb547',1.8,true);return false}const v=u.speed;if(v<85){if(u===player){callout('코브라: 너무 느림 (310km/h 이상)','#ffb547',1.2,true);sfx.shot(140,.18,.12,'square')}return false}
+function startCobra(u){if(!u||!u.alive||u.ground||u.cobra)return false;if((u.P.prop&&u.P.id!=='mistel')||u.P.bomber||u.P.heli||u.P.cargo||(u!==player&&!(COBRA.has(u.P.id)||u.P.tvc))){if(u===player)callout('코브라: 프롭기·폭격기는 못 해요 (제트 전투기와 미스텔만)','#ffb547',1.8,true);return false}const v=u.speed;if(v<85){if(u===player){callout('코브라: 너무 느림 (310km/h 이상)','#ffb547',1.2,true);sfx.shot(140,.18,.12,'square')}return false}
   if(v>185){if(u!==player)return false;   // over 670 km/h the airframe can't take the pitch-up: both wings and the tail come off, and down it goes
     u.cobraArm=null;u.cobra={t:0,over:true};callout('과속 코브라! 기체 파손','#ff4a3d',2.2,true);sfx.shot(70,.8,.6,'sawtooth');st.shake=Math.max(st.shake,1);
     const brk=(ms,reg)=>setTimeout(()=>{if(u.alive)try{breakPart(u,reg)}catch(e){console.warn('cobraBreak',e)}},ms);brk(160,{k:'wing',s:1});brk(240,{k:'wing',s:-1});brk(380,{k:'tail'});
