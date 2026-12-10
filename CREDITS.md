@@ -316,6 +316,10 @@ All 3D models come from Sketchfab uploads. This edition is **not for sale**: it 
 - Battle music: Richard Wagner, "Ride of the Valkyries" — American Symphony Orchestra, Edison Diamond Disc 80638 (1921), public domain (via Wikimedia Commons), lightly de-noised and re-encoded.
 - Lobby music: Antonín Dvořák, Symphony No. 9 "From the New World", IV. Allegro con fuoco — Musopen recording, public domain (via Wikimedia Commons), loudness-matched and re-encoded.
 
+## F/A-18F
+
+- `models/fa18f.glb` (3 parts): [F/A-18F Super Hornet with AIM-120C missile](https://sketchfab.com/3d-models/fa-18f-super-hornet-with-aim-120c-missile-9b1daaaf4c4b43d896dce68f1a27ecc9) by Jeyhun1985, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). F/A-18F의 기체 모델로 사용 (이전 andertan 모델을 대체). 게임용으로 glTF-Transform 최적화: 텍스처 WebP 재인코딩(최대 1024px), 메시 양자화, Meshopt 압축.
+
 ## 미스텔 · Mistel
 
 - `models/ju88.glb.js`: [Ju88](https://sketchfab.com/3d-models/ju88-9d7456f25298471aa7b736f2e1c3ffd9) by manilov.ap, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 미스텔(Fw 190 + Ju 88)의 아래쪽 폭격기로 사용. 원본 그대로 넣고 게임에서 방향과 크기만 맞춤.
