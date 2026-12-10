@@ -526,7 +526,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <button class="tile" id="btnBFMS"><b>🔫 BFM · 서울</b><small>한강 위 저공 1:1</small></button></div>
     <div class="grp jb"><span class="gl">작전</span>
       <button class="tile" id="btnSead"><b>대공망 제압</b><small>HARM · SAM 6곳</small></button>
-      <button class="tile" id="btnConvoy"><b>호송대 공격</b><small>움직이는 차량 10대</small></button><button class="tile" id="btnStrike"><b>지상 타격</b><small>적기 없음 · 대공포와 호송대만</small></button></div>
+      <button class="tile" id="btnConvoy"><b>호송대 공격</b><small>움직이는 차량 10대</small></button><button class="tile" id="btnStrike"><b>지상 타격</b><small>적기 없음 · 대공포와 호송대만</small></button><button class="tile" id="btnShips"><b>함대 격파</b><small>적기 없음 · 군함 6척만</small></button></div>
     <div class="grp jb"><span class="gl">훈련</span>
       <button class="tile" id="btnTut"><b>튜토리얼</b><small>기본 조작</small></button>
       <button class="tile" id="btnFree"><b>자유비행</b><small>격납고에서 출발</small></button>
@@ -843,7 +843,7 @@ S.parts=Object.assign({eng:0,arm:0,gun:0,msl:0},S.parts||{});for(const k of['a4'
 function bombsFor(id,def=[['mk82',6]]){const L=BOMBS[id]||def;return S.premium?L.map(([t,n])=>[t,n+(MSL[t]&&MSL[t].nuke?1:0)]):L}   // premium pass: one more nuke on nuclear bombers
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 /* ================= UPDATE CHECK + UPDATE GIFT ================= */
-const BUILD_V='20261210100039';
+const BUILD_V='20261210122444';
 (function(){const GIFT='upd_20261210',N=1000000;
   if(!S.gifts||typeof S.gifts!=='object')S.gifts={};
   if(!S.gifts[GIFT]){S.gifts[GIFT]=1;S.coins=(S.coins||0)+N;save();
@@ -7644,7 +7644,13 @@ const WAVE_POOL=[['f5','mig29'],['mig29','f16','su27'],['su27','su30','f15','raf
 const WAVE_ACE=['su57','f22','su35'];
 function landPt(x0,z0,rMin,rMax,tries=400){for(let i=0;i<tries;i++){const a=Math.random()*6.283,r=rnd(rMin,rMax),x=x0+Math.cos(a)*r,z=z0+Math.sin(a)*r,h=H(x,z);if(h>8&&h<900&&Math.abs(H(x+40,z)-h)<25&&Math.abs(H(x,z+40)-h)<25)return{x,z}}return{x:x0+rnd(-rMax,rMax),z:z0+rnd(-rMax,rMax)}}
 OPS.strike={name:'작전: 지상 타격',sub:'적 전투기 없음 · 대공포 진지와 호송대'};
-function opMission(op){if(op==='strike'){const M=opMission('convoy');M.op='strike';M.name=OPS.strike.name;M.groups=M.groups.filter(g=>g.kind==='aaa'||g.kind==='sam'||g.kind==='tank'||g.kind==='truck');   // no fighters
+OPS.ships={name:'작전: 함대 격파',sub:'적 전투기 없음 · 군함만'};
+function seaSpots(n){const b=baseOf(1),out=[];for(let r=2500;r<26000&&out.length<n;r+=700)for(let a=0;a<360&&out.length<n;a+=12){const x=b.x+Math.sin(a/57.3)*r,z=b.z+Math.cos(a/57.3)*r;if(H(x,z)<-35&&H(x,z+90)<-35&&H(x,z-90)<-35&&H(x+90,z)<-35&&H(x-90,z)<-35&&out.every(p=>Math.hypot(p.x-x,p.z-z)>1100))out.push({x,z})}return out}
+function opMission(op){if(op==='ships'){const pid=S.sel||'f16',M=cmDefault(),b=baseOf(1),sp=seaSpots(6);M.op='ships';M.name=OPS.ships.name;M.plane=pid;M.groups=[];M.win='op';M.limit=0;M.start='air';
+    const c=sp.length?{x:sp.reduce((s,p)=>s+p.x,0)/sp.length,z:sp.reduce((s,p)=>s+p.z,0)/sp.length}:{x:b.x,z:b.z};M.x=c.x+rnd(-1500,1500);M.z=c.z+22000;M.alt=3000;M.hdg=180;M.spd=720;
+    const base=statsFor(PLANES[planeIndex(pid)],pid,false).msl.map(m=>({type:m[0],n:m[1]})),as=MSL.agm84&&!PLANES[planeIndex(pid)].prop?[{type:'agm84',n:4}]:[];M.load=[...base,...as,...bombsFor(pid,[['mk84',2],['mk82',6]]).map(([t,n])=>({type:t,n}))];
+    for(const p of sp)M.groups.push({side:'red',kind:'ship',n:1,x:p.x,z:p.z,alt:0,hdg:0});return M}
+  if(op==='strike'){const M=opMission('convoy');M.op='strike';M.name=OPS.strike.name;M.groups=M.groups.filter(g=>g.kind==='aaa'||g.kind==='sam'||g.kind==='tank'||g.kind==='truck');   // no fighters
     const r=M.route;for(let i=2;i<r.length-1;i+=2){const p=landPt(r[i].x+rnd(-700,700),r[i].z+rnd(-300,300),0,400);M.groups.push({side:'red',kind:'aaa',n:2,x:p.x,z:p.z,alt:0,hdg:0},{side:'red',kind:'truck',n:2,x:p.x+60,z:p.z-50,alt:0,hdg:0})}   // flak sites along the road
     return M}const pid=S.sel||'f16';const M=cmDefault();M.op=op;M.name=OPS[op].name;M.plane=pid;M.groups=[];M.win='op';M.limit=0;M.start='air';
   if(op==='waves'){M.x=0;M.z=6000;M.alt=4000;M.hdg=180;M.spd=750;M.preload=[...new Set(WAVE_POOL.flat().concat(WAVE_ACE))]}
@@ -7688,6 +7694,7 @@ function opRules(dt){const R=CMRUN,M=R.M,P=player;if(!R.op||R.done)return;
     if(!left){if(R.wave>0&&!R.cleared){R.cleared=true;R.score+=R.wave*100;S.coins+=40+R.wave*10;save();R.waveT=9;if(P&&P.alive){P.rearm&&P.rearm()}feed(`웨이브 ${R.wave} 클리어! 9초 뒤 다음 웨이브 · 수리·재무장 완료`,'#7dffa0')}
       R.waveT-=dt;if(R.waveT<=0){R.cleared=false;spawnWave();if(R.wave>=5)ach('wave5');if(R.wave>=10)ach('wave10')}}
     R.score=Math.max(R.score,0);st.opHud=`웨이브 ${R.wave} · 남은 적 ${left} · 목숨 ${'♥'.repeat(Math.max(R.lives,0))} · 점수 ${(R.score+(P?P.kills*50:0)).toLocaleString()}`;return}
+  if(R.op==='ships'){const sh=GTS.filter(g=>g.team===1&&g.kind==='ship'),dead=sh.filter(g=>!g.alive).length;st.opHud=`함대 격파 · 격침 ${dead}/${sh.length}`;if(sh.length&&dead>=sh.length){R.done=true;opEnd(true,'적 함대 전멸')}return}
   if(R.op==='sead'){const net=GTS.filter(g=>g.team===1&&(g.kind==='sam'||g.kind==='radar'));const left=net.filter(g=>g.alive).length;st.opHud=`대공망 제압 · 남은 레이더 ${left}/${net.length}`;if(!left&&net.length){R.done=true;opEnd(true,'적 대공망 무력화');ach('sead')}return}
   if(R.op==='strike'){const c=R.convoy||[],gs=GTS.filter(g=>g.team===1&&!g.convoy&&(g.kind==='aaa'||g.kind==='truck')),dead=c.filter(g=>!g.alive).length+gs.filter(g=>!g.alive).length,all=c.length+gs.length,moving=c.filter(g=>g.alive&&!g.arrived).length;st.opHud=`지상 타격 · 파괴 ${dead}/${all} · 호송대 도착 ${R.arrived}/4`;
       if(R.arrived>=4){R.done=true;opEnd(false,'호송대 4대 도착');return}if(dead>=all){R.done=true;opEnd(true,'대공포와 호송대 전멸');return}if(!moving&&c.every(g=>!g.alive||g.arrived)&&gs.every(g=>!g.alive)){R.done=true;opEnd(true,'지상 목표 제압')}return}
@@ -10671,7 +10678,7 @@ if(window.__dbg){const D=window.__dbg;for(const[k,v]of Object.entries({GULF,CBG,
 for(const id of['su27s','su30sm','su35s','su57f','su24','mig17'])RUS_HUD.add(id);for(const id of['su27s','su30sm','su35s','su57f'])COBRA.add(id);for(const id of['su27s','su30sm','su35s','su57f'])HMS.add(id);for(const id of['su27s','su30sm','su35s'])WPN_TIP.add(id);
 resize();applyClouds();toHangar();setTimeout(()=>logoBam(null,''),300);if(!S.device){$('devOv').hidden=false;$('devMobile').classList.toggle('primary',matchMedia('(pointer:coarse)').matches);$('devPC').classList.toggle('primary',!matchMedia('(pointer:coarse)').matches)}else applyDevice();
 $('btnDev').onclick=()=>{$('devOv').hidden=false};
-$('btnWaves').onclick=()=>startOp('waves');$('btnSead').onclick=()=>startOp('sead');$('btnConvoy').onclick=()=>startOp('convoy');$('btnStrike').onclick=()=>startOp('strike');$('btnRank').onclick=()=>showRank();$('rankClose').onclick=()=>{$('rankOv').hidden=true};
+$('btnWaves').onclick=()=>startOp('waves');$('btnSead').onclick=()=>startOp('sead');$('btnConvoy').onclick=()=>startOp('convoy');$('btnStrike').onclick=()=>startOp('strike');$('btnShips').onclick=()=>startOp('ships');$('btnRank').onclick=()=>showRank();$('rankClose').onclick=()=>{$('rankOv').hidden=true};
 {const ic={day:'☀️',dawn:'🌄',sunset:'🌇',night:'🌙'};$('btnTod').textContent=`${ic[TOD]} ${TD.ko}`;$('btnTod').onclick=()=>{const L=['day','dawn','sunset','night'];S.tod=L[(L.indexOf(TOD)+1)%L.length];save();$('ldT').textContent=`${TODS[S.tod].ko} 하늘로 바꾸는 중…`;$('loading').hidden=false;setTimeout(()=>location.reload(),120)}}
 // lobby: no music — the jet's avionics come alive instead (HUD power-up whine, systems hum, English voice)
 const lobbyMusic=()=>{if(st.mode==='hangar'&&S.music!==false){sfx.init();sfx.resume();sfx.hum(0);let yt=false;try{yt=ytLobby(true)}catch(e){}sfx.music(!yt)}};   // lobby: the L-dance song on loop (YouTube link), the built-in music if there is none   // lobby: music again (the HUD hum and boot sweep play once you are in the jet)
