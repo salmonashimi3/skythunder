@@ -843,7 +843,7 @@ S.parts=Object.assign({eng:0,arm:0,gun:0,msl:0},S.parts||{});for(const k of['a4'
 function bombsFor(id,def=[['mk82',6]]){const L=BOMBS[id]||def;return S.premium?L.map(([t,n])=>[t,n+(MSL[t]&&MSL[t].nuke?1:0)]):L}   // premium pass: one more nuke on nuclear bombers
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 /* ================= UPDATE CHECK + UPDATE GIFT ================= */
-const BUILD_V='20261212001833';
+const BUILD_V='20261212010713';
 (function(){const GIFT='upd_20261210',N=1000000;
   if(!S.gifts||typeof S.gifts!=='object')S.gifts={};
   if(!S.gifts[GIFT]){S.gifts[GIFT]=1;S.coins=(S.coins||0)+N;save();
@@ -2373,7 +2373,7 @@ function setHFly(on){hFly.on=on;hFly.g.visible=on;hFloor.forEach(o=>o.visible=!o
 function hFlyUpdate(dt){const F=hFly;F.t+=dt;const t=F.t;
   hModel.rotation.set(-.04+Math.sin(t*.27)*.05,Math.sin(t*.19)*.04,Math.sin(t*.33)*.38);hModel.position.set(Math.sin(t*.21)*1.2,Math.sin(t*.5)*.7,0);
   for(const c of F.clouds){c.position.z-=160*dt;if(c.position.z<-700)c.position.z+=1400}
-  if(F.fl){const ab=F.P.ab>0?.8+.2*Math.sin(t*1.3):0;F.fl.mat.uniforms.t.value+=dt;F.fl.mat.uniforms.ab.value=ab;const len=1.3+ab*3.4+Math.random()*.3*ab;for(const f of F.fl.fl){const r=f.userData.r*(1+ab*.15);f.scale.set(r,r,len)}F.fl.gmat.opacity=.55+ab*.45;F.fl.gmat.color.setHSL(.07-ab*.03,1,.5+ab*.15)}
+  if(F.fl){const ab=F.P.ab>0?.8+.2*Math.sin(t*1.3):0;F.fl.mat.uniforms.t.value+=dt;F.fl.mat.uniforms.ab.value=ab;const len=1.3+ab*3.4+Math.random()*.3*ab;for(const f of F.fl.fl){const r=f.userData.r*(1+ab*.15);f.scale.set(r,r,len);F.fl.mat.uniforms.uL.value=len;F.fl.mat.uniforms.uR.value=r}F.fl.gmat.opacity=.55+ab*.45;F.fl.gmat.color.setHSL(.07-ab*.02,1,.5+ab*.34)}
   if(F.inst&&F.P.sweep&&F.inst.L){const sw=F.P.swp||[0,.84],a=sw[0]+(sw[1]-sw[0])*(.5+.5*Math.sin(t*.22));F.inst.L.rotation.y=a;F.inst.R.rotation.y=-a}   // swing wings sweep back and forth so you can see them move
   if(F.inst&&F.inst.prop)F.inst.prop.rotation.z+=dt*55;
   if(F.inst&&F.inst.liv){hModel.updateMatrixWorld(true);F.inst.liv.inv.value.copy(hModel.matrixWorld).invert()}}
@@ -3112,17 +3112,30 @@ const redTintCache=new Map();
 const redTint=m=>{if(!redTintCache.has(m)){const c=m.clone();c.color.set('#ffc9bf');redTintCache.set(m,c)}return redTintCache.get(m)};
 
 /* ================= flames ================= */
-const flameGeo=(()=>{const g=new THREE.CylinderGeometry(1,.3,1,28,28,true);g.translate(0,-.5,0);g.rotateX(Math.PI/2);return g})();
+const flameGeo=(()=>{   // four nested shells: seen from the side their light adds up like a solid plume instead of a hollow tube
+  const RH=[1,.72,.46,.22],pos=[],uv=[],rho=[],idx=[];let off=0;
+  for(const r of RH){const g=new THREE.CylinderGeometry(1,1,1,24,40,true);g.translate(0,-.5,0);g.rotateX(Math.PI/2);const p=g.attributes.position,u=g.attributes.uv,ix=g.index;
+    for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));uv.push(u.getX(i),u.getY(i));rho.push(r)}for(let i=0;i<ix.count;i++)idx.push(ix.getX(i)+off);off+=p.count;g.dispose()}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G.setAttribute('aRho',new THREE.Float32BufferAttribute(rho,1));G.setIndex(idx);
+  G.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,0,-.5),1.7);return G})();
+const nozGlowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const g=x.createRadialGradient(64,64,0,64,64,64);   // looking up the tailpipe: white-hot middle, orange toward the wall, dark at the petals
+  g.addColorStop(0,'#ffffff');g.addColorStop(.3,'#fff0d6');g.addColorStop(.62,'#ffa552');g.addColorStop(.86,'#8a2c08');g.addColorStop(1,'#000000');x.fillStyle=g;x.fillRect(0,0,128,128);
+  x.globalCompositeOperation='multiply';for(let i=0;i<48;i++){const a=i/48*6.2832,w=.55+.45*Math.random();x.strokeStyle=`rgba(${Math.round(255*w)},${Math.round(255*w)},${Math.round(255*w)},1)`;x.lineWidth=5;x.beginPath();x.moveTo(64+Math.cos(a)*26,64+Math.sin(a)*26);x.lineTo(64+Math.cos(a)*64,64+Math.sin(a)*64);x.stroke()}   // flame-holder spokes
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
+
 function makeFlames(parent,noz,r){
   const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,side:THREE.DoubleSide,uniforms:{t:{value:0},ab:{value:0},th:{value:1},uL:{value:2.6},uR:{value:.5}},
-    vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;
+    vertexShader:`attribute float aRho;uniform float uL,uR,ab;varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying float vRho;
     #include <common>
     #include <logdepthbuf_pars_vertex>
-    void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vV=-mv.xyz;vN=normalMatrix*normal;gl_Position=projectionMatrix*mv;
+    void main(){vUv=uv;vRho=aRho;float z=clamp(-position.z,0.,1.);float d=z*uL/max(uR,.05);vec2 dir=normalize(position.xy+vec2(1e-6,0.));
+      float cell=cos(6.2832*(d-.35)/2.6)*exp(-d/7.)*ab;                       // the plume swells and pinches once per shock cell
+      float R=(1.-.8*pow(z,1.3))*(1.+.09*cell);                              // leaves the nozzle at its full width and necks down to a point
+      vec4 mv=modelViewMatrix*vec4(dir*aRho*R,position.z,1.);vV=-mv.xyz;vN=normalMatrix*vec3(dir,0.);gl_Position=projectionMatrix*mv;
     #include <logdepthbuf_vertex>
     }`,
     fragmentShader:`#include <logdepthbuf_pars_fragment>
-    uniform float t,ab,th,uL,uR;varying vec2 vUv;varying vec3 vN;varying vec3 vV;
+    uniform float t,ab,th,uL,uR;varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying float vRho;
     float hs(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
     float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
       return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -3130,26 +3143,31 @@ function makeFlames(parent,noz,r){
     #include <logdepthbuf_fragment>
     float z=clamp(1.-vUv.y,0.,1.);                       // 0 at the nozzle, 1 at the tip of the plume
     float d=z*uL/max(uR,.05);                             // distance behind the nozzle in nozzle radii
-    float fac=abs(dot(normalize(vN),normalize(vV)));
-    float core=pow(fac,2.2);                              // looking through the middle = more hot gas
-    float edge=smoothstep(.02,.45,fac);                   // no hard cone outline
-    float a2=vUv.x*6.2832;vec3 q=vec3(cos(a2),sin(a2),0.)*1.4+vec3(0.,0.,d*.55-t*11.);
-    float tb=vn(q*1.3)*.55+vn(q*2.9+vec3(0.,0.,-t*7.))*.3+vn(q*6.1)*.15;   // turbulence streaming back
-    float A=ab;
-    // temperature: white-yellow core at the nozzle, orange, a dim red tail; dry thrust is only a faint blue-violet
-    vec3 cHot=vec3(1.,.84,.55),cMid=vec3(1.,.5,.14),cTail=vec3(.5,.12,.04),cDry=vec3(.42,.5,1.);
-    float T=pow(1.-z,1.25);
-    vec3 col=mix(cTail,cMid,smoothstep(.05,.6,T));col=mix(col,cHot,smoothstep(.55,1.,T)*(.35+.65*core));
-    col=mix(cDry*.8,col,clamp(A*1.6,0.,1.));
-    // Mach disks: bright standing rings every ~2.2 nozzle radii, fading after about five of them
-    float dia=pow(.5+.5*cos(6.2832*(d-.9)/2.2),14.)*smoothstep(11.,1.,d)*smoothstep(.15,.6,A)*core;
-    float body=(1.-smoothstep(0.,1.,z))*(1.-.35*z)*(.25+.75*tb)*edge;
-    vec3 c=col*body*(.08+.15*th+A*.75)+vec3(1.,.82,.55)*dia*.9;                // premultiplied colour (can glow past its alpha)
-    float al=clamp(body*(.1+.5*A)+dia*.35,0.,.85);                             // coverage: the plume tints a bright sky orange instead of washing it white
-    gl_FragColor=vec4(max(c,0.),al);}`});
+    float A=ab;float fac=abs(dot(normalize(vN),normalize(vV)));
+    float soft=smoothstep(.03,.6,fac);                   // every shell melts away toward its own silhouette: no tube outline
+    float a2=vUv.x*6.2832;vec3 q=vec3(cos(a2),sin(a2),0.)*(1.1+vRho)+vec3(0.,0.,d*.6-t*14.);
+    float tb=vn(q*1.4)*.6+vn(q*3.3+vec3(0.,0.,-t*9.))*.4;                    // streaks of hot gas rushing back
+    float ph=(d-.35)/2.6;                                 // shock cells are about 1.3 nozzle diameters long
+    // two families of slanted shocks cross each other: they meet on the centre line (bright Mach disk) and half a cell later at the rim → diamonds
+    float s1=pow(.5+.5*cos(6.2832*(ph+.5*vRho)),5.),s2=pow(.5+.5*cos(6.2832*(ph-.5*vRho)),5.);
+    float cells=exp(-d/10.)*smoothstep(.25,.75,A);
+    float shock=(s1+s2)*.5*cells;
+    float node=pow(.5+.5*cos(6.2832*ph),10.)*(1.-vRho)*cells;                // the Mach disk itself: only the inner shells light up
+    float heat=exp(-z*3.)*(1.-.5*vRho);                                     // hottest in the core, right behind the nozzle
+    float fade=1.-smoothstep(.45,1.,z);float wisp=mix(1.,.35+.65*tb,smoothstep(.15,.8,z));   // the tail breaks up into wisps
+    float flick=.9+.2*vn(vec3(t*23.,vRho*7.,1.3));
+    float lam=mix(1.,tb,smoothstep(.08,.55,z));            // smooth, glassy gas right behind the nozzle; it only breaks into turbulence further back
+    float I=(heat*(.42+.36*lam)+shock*.95+node*2.3)*fade*wisp*soft*flick;
+    float T=clamp(heat*.75+shock*.55+node,0.,1.6);       // "temperature" picks the colour: red-orange → orange → pale yellow → white
+    vec3 col=mix(vec3(.95,.28,.06),vec3(1.,.55,.18),smoothstep(.04,.4,T));col=mix(col,vec3(1.,.82,.55),smoothstep(.45,.95,T));col=mix(col,vec3(1.,.96,.9),smoothstep(1.,1.5,T));
+    col+=vec3(.22,.2,.7)*smoothstep(.7,1.,vRho)*exp(-d*1.2);                  // thin blue-violet collar where the plume leaves the petals
+    vec3 cAB=col*I*(.22+.4*A);
+    vec3 cDry=vec3(.5,.56,.9)*exp(-z*5.)*soft*(.012+.03*th)*(.6+.4*tb);      // dry thrust: no flame, only the faintest shimmer
+    float k=smoothstep(.02,.4,A);
+    gl_FragColor=vec4(max(mix(cDry,cAB,k),0.),clamp(I*(.04+.08*A)*k,0.,.3));}`});
   const fl=noz.map(n=>{const m=new THREE.Mesh(flameGeo,mat);m.position.copy(n);m.renderOrder=9;m.userData.r=r;parent.add(m);return m});
   // hot glow filling the nozzle opening, seen from behind
-  const gmat=new THREE.MeshBasicMaterial({color:0xff7a2a,transparent:true,opacity:.0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+  const gmat=new THREE.MeshBasicMaterial({color:0xff7a2a,map:nozGlowTex,transparent:true,opacity:.0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
   const glow=noz.map(n=>{const m=new THREE.Mesh(nozGlowGeo,gmat);m.position.copy(n).add(new V3(0,0,.12));m.scale.setScalar(r*.95);m.renderOrder=8;parent.add(m);return m});
   // shock diamonds: standing bright Mach disks inside the burner plume, fixed to the nozzle
   const dmat=new THREE.MeshBasicMaterial({color:0xffdcae,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
@@ -3326,7 +3344,7 @@ class Aircraft{
     this.pos.addScaledVector(v,dt);
     if(this.P.sweep)this.wingSweep(V,dt);
     this.ab=ab;this.updFlames(dt)}
-  updFlames(dt){this.animGear(dt);if(this.bearDiscs)for(let i=0;i<this.bearDiscs.length;i++)this.bearDiscs[i].rotation.z+=dt*(i%2?-30:30)*(this.alive?1:.1);if(this.prop)this.prop.rotation.z+=dt*(this.alive?(this.fuel>0&&!this.engineOut?22+48*Math.min(this.thr,1):6):0);if(this.liv){this.grp.updateMatrix();this.liv.inv.value.copy(this.grp.matrix).invert()}if(this.nav)this.nav.strobe.visible=this.alive&&((st.time+this.nav.ph)%1.3)<.06;const ab=this.ab;if(this.fmat){for(const f of this.flames)f.visible=this.fuel>0&&!this.engineOut;this.fmat.uniforms.t.value+=dt;this.fmat.uniforms.ab.value=ab;const r0=(this.flames[0]?this.flames[0].userData.r:.5)*(1+ab*.12),len=r0*(1.1+Math.min(this.thr,1)*1.4+ab*7.5)*(1+(Math.random()-.5)*.06*ab);const FU=this.fmat.uniforms;FU.uL.value=len;FU.uR.value=r0;FU.th.value=Math.min(this.thr,1);for(const f of this.flames){f.scale.set(r0,r0,len)}if(this.gmat){this.gmat.opacity=this.fuel>0?.25+Math.min(this.thr,1)*.3+ab*.45:0;this.gmat.color.setHSL(.07-ab*.03,1,.5+ab*.15)}if(this.dmat){const on=ab>.3&&this.fuel>0&&!this.engineOut;this.dmat.opacity=on?Math.min(1,(ab-.3)*1.3)*(.88+Math.random()*.12):0;for(const d of this.dias)d.visible=false}}
+  updFlames(dt){this.animGear(dt);if(this.bearDiscs)for(let i=0;i<this.bearDiscs.length;i++)this.bearDiscs[i].rotation.z+=dt*(i%2?-30:30)*(this.alive?1:.1);if(this.prop)this.prop.rotation.z+=dt*(this.alive?(this.fuel>0&&!this.engineOut?22+48*Math.min(this.thr,1):6):0);if(this.liv){this.grp.updateMatrix();this.liv.inv.value.copy(this.grp.matrix).invert()}if(this.nav)this.nav.strobe.visible=this.alive&&((st.time+this.nav.ph)%1.3)<.06;const ab=this.ab;if(this.fmat){for(const f of this.flames)f.visible=this.fuel>0&&!this.engineOut;this.fmat.uniforms.t.value+=dt;this.fmat.uniforms.ab.value=ab;const r0=(this.flames[0]?this.flames[0].userData.r:.5)*(1+ab*.12),len=r0*(1.1+Math.min(this.thr,1)*1.4+ab*11.5)*(1+(Math.random()-.5)*.06*ab);const FU=this.fmat.uniforms;FU.uL.value=len;FU.uR.value=r0;FU.th.value=Math.min(this.thr,1);for(const f of this.flames){f.scale.set(r0,r0,len)}if(this.gmat){this.gmat.opacity=this.fuel>0?.25+Math.min(this.thr,1)*.3+ab*.45:0;this.gmat.color.setHSL(.07-ab*.02,1,.5+ab*.34)}if(this.dmat){const on=ab>.3&&this.fuel>0&&!this.engineOut;this.dmat.opacity=on?Math.min(1,(ab-.3)*1.3)*(.88+Math.random()*.12):0;for(const d of this.dias)d.visible=false}}
   }
   gunWorld(i){return this.M.pts.gun[i].clone().applyQuaternion(this.q).add(this.pos)}
 }
