@@ -843,7 +843,7 @@ S.parts=Object.assign({eng:0,arm:0,gun:0,msl:0},S.parts||{});for(const k of['a4'
 function bombsFor(id,def=[['mk82',6]]){const L=BOMBS[id]||def;return S.premium?L.map(([t,n])=>[t,n+(MSL[t]&&MSL[t].nuke?1:0)]):L}   // premium pass: one more nuke on nuclear bombers
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 /* ================= UPDATE CHECK + UPDATE GIFT ================= */
-const BUILD_V='20261210130758';
+const BUILD_V='20261212001833';
 (function(){const GIFT='upd_20261210',N=1000000;
   if(!S.gifts||typeof S.gifts!=='object')S.gifts={};
   if(!S.gifts[GIFT]){S.gifts[GIFT]=1;S.coins=(S.coins||0)+N;save();
@@ -1515,7 +1515,7 @@ const _rl=new V3(),_rq=new Q();
 function radGeom(P,e){_rq.copy(P.q).invert();_rl.subVectors(e.pos,P.pos).applyQuaternion(_rq);const r=_rl.length(),az=Math.atan2(-_rl.x,_rl.z),el=Math.atan2(_rl.y,Math.hypot(_rl.x,_rl.z));
   const los=_v.subVectors(e.pos,P.pos).divideScalar(Math.max(r,1));const vc=P.vel.dot(los)-e.vel.dot(los),radial=e.vel.dot(los);
   const agl=e.pos.y-ground(e.pos.x,e.pos.z),lookDown=e.pos.y<P.pos.y-150||agl<300;const notch=lookDown&&Math.abs(radial)<(agl<300?60:38);
-  return{r,az,el,vc,notch,alt:e.pos.y,hdg:Math.atan2(e.vel.x,e.vel.z)}}
+  return{r,az,el,vc,notch,mp:agl<MPATH,alt:e.pos.y,hdg:Math.atan2(e.vel.x,e.vel.z)}}
 function radDetRange(P,e){return radKm(P)*1000*(1-(e.st.stealth||0)*.85)}
 function radarUpdate(P,dt){if(!P||!P.alive){RAD.c.clear();return}const km=radKm(P);if(!km){RAD.c.clear();RAD.stt=null;RAD.tws=[];return}
   const V=radVol(),now=st.time;
@@ -1523,7 +1523,7 @@ function radarUpdate(P,dt){if(!P||!P.alive){RAD.c.clear();return}const km=radKm(
   const prev=RAD.sweep;RAD.sweep+=RAD.dir*dt*2/V.T;if(RAD.sweep>1){RAD.sweep=1;RAD.dir=-1}if(RAD.sweep<-1){RAD.sweep=-1;RAD.dir=1}
   const lo=Math.min(prev,RAD.sweep)*V.az,hi=Math.max(prev,RAD.sweep)*V.az;
   if(RAD.mode!=='STT')for(const e of enemiesOf(P)){if(e.support&&!e.alive)continue;const g=radGeom(P,e);
-    if(g.az<lo-.03||g.az>hi+.03||g.el<V.el0||g.el>V.el1||g.r>Math.min(V.rng*1.02,radDetRange(P,e))||g.notch)continue;
+    if(g.az<lo-.03||g.az>hi+.03||g.el<V.el0||g.el>V.el1||g.r>Math.min(V.rng*1.02,radDetRange(P,e))||g.notch||g.mp)continue;
     RAD.c.set(e,{...g,t:now})}
   for(const [e,c] of RAD.c)if(!e.alive||now-c.t>(RAD.mode==='TWS'?3.5:5))RAD.c.delete(e);
   // TWS: the four nearest fresh contacts become tracks; launching steps to the next one
@@ -1536,7 +1536,7 @@ function radarUpdate(P,dt){if(!P||!P.alive){RAD.c.clear();return}const km=radKm(
   // STT: continuous track; lost when the target leaves the gimbals, outruns the radar, or notches for more than 1.5 s
   if(RAD.mode==='STT'){const e=RAD.stt;if(!e||!e.alive){radBreak();return}const g=radGeom(P,e);RAD.c.set(e,{...g,t:now});
     if(Math.abs(g.az)>1.1||g.el<-1||g.el>1.1||g.r>radDetRange(P,e)*1.25){radBreak();return}
-    RAD.lostT=g.notch?RAD.lostT+dt:Math.max(0,RAD.lostT-dt*2);if(RAD.lostT>1.5)radBreak()}}
+    RAD.lostT=(g.notch||g.mp)?RAD.lostT+dt:Math.max(0,RAD.lostT-dt*2);if(RAD.lostT>1.5){if(g.mp&&P===player)callout('멀티패스 · 락 끊김','#ffb547',1.4);radBreak()}}}
 function radLock(e){if(RAD.mode!=='STT')RAD.prev=RAD.mode;RAD.mode='STT';RAD.stt=e;RAD.lostT=0;RAD.acmT=0;RAD.desT=0;sfx.shot(1320,.06,.08,'triangle')}
 function radBreak(){RAD.stt=null;RAD.mode=RAD.prev==='STT'?'RWS':(RAD.prev||'RWS');RAD.acmT=0;RAD.desT=0;RAD.lostT=0;sfx.shot(440,.08,.08,'square')}
 function radCycle(){if(RAD.mode==='STT'){radBreak();return}RAD.mode=RAD.mode==='RWS'?'TWS':RAD.mode==='TWS'?'ACM':'RWS';RAD.c.clear();RAD.acmT=0;callout(`레이더 ${RAD.mode}`,'#7dffa0',1)}
@@ -2244,7 +2244,7 @@ function makeComposer(){if(composer){composer.dispose&&composer.dispose()}const 
   gradePass=new ShaderPass(GradeShader);composer.addPass(gradePass);cinePass=new ShaderPass(CineShader);composer.addPass(cinePass);composer.addPass(new OutputPass())}
 flare=null;
 const _sp=new THREE.Vector3();
-function updPostFx(dt){cineUpd(dt);gradePass.uniforms.t.value+=dt;{const fw=camera.getWorldDirection(_sp).y,ts=camera.getWorldDirection(_sp).dot(sunDir),tgt=clamp(1.06-fw*.22-Math.max(ts-.6,0)*.35,.84,1.12),u=gradePass.uniforms.ex;u.value+=(tgt-u.value)*Math.min(1,dt*.9)}VCU.wind.value.x+=dt*9;VCU.wind.value.y+=dt*4;TCWind.value.copy(VCU.wind.value);
+function updPostFx(dt){try{liveEnvTick(dt)}catch(e){if(!LE.err){LE.err=1;console.warn('liveEnv',e)}}cineUpd(dt);gradePass.uniforms.t.value+=dt;{const fw=camera.getWorldDirection(_sp).y,ts=camera.getWorldDirection(_sp).dot(sunDir),tgt=clamp(1.06-fw*.22-Math.max(ts-.6,0)*.35,.84,1.12),u=gradePass.uniforms.ex;u.value+=(tgt-u.value)*Math.min(1,dt*.9)}VCU.wind.value.x+=dt*9;VCU.wind.value.y+=dt*4;TCWind.value.copy(VCU.wind.value);
   _sp.copy(camera.position).addScaledVector(sunDir,60000);
   const v=_sp.clone().project(camera),fw=camera.getWorldDirection(new THREE.Vector3()).dot(sunDir);
   raysPass.uniforms.sun.value.set(v.x*.5+.5,v.y*.5+.5);raysPass.uniforms.aspect.value=camera.aspect;raysPass.uniforms.amt.value=WX.rain||TOD==='night'?0:clamp((fw-.15)/.5,0,1)*(TOD==='day'?1:1.3);gradePass.uniforms.sun.value.copy(raysPass.uniforms.sun.value);gradePass.uniforms.aspect.value=camera.aspect;
@@ -2878,7 +2878,7 @@ function unitShader(m,surf,holes,liv){const pnl=!!m.isMeshStandardMaterial&&!m.u
 function noTransmission(m){if(m&&m.transmission>0){m.transmission=0;m.thickness=0;m.transparent=true;m.opacity=Math.min(m.opacity,.35);m.depthWrite=false;m.needsUpdate=true}}
 function fixMaterials(root){ // show each file's own texture colors: no metal sheen that would mirror the sky onto the paint
   root.traverse(o=>{if(!o.isMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material];
-    for(const m of ms){noTransmission(m);if(!m.transparent){m.metalness=Math.min(m.metalness,.12);m.roughness=clamp(m.roughness,.36,.5)}m.envMapIntensity=1.1}})}   // satin paint: sky and sun reflect softly off the skin
+    for(const m of ms){noTransmission(m);if(!m.transparent){m.metalness=Math.min(m.metalness,.14);m.roughness=clamp(m.roughness,.3,.46)}m.envMapIntensity=1.3}})}   // satin paint: sky and sun reflect softly off the skin
 const F14_WING=(n,s)=>new RegExp(`^vehicle#(wing|flap\\d*|flap\\d*_sweep_lim|slat|aileron_interceptor)_${s}_\\d+$`).test(n);
 const PIVOT_L=new V3(2.75,.57,-.15);
 function setupSweep(holder){holder.updateMatrixWorld(true);const L=new THREE.Group(),R=new THREE.Group();L.position.copy(PIVOT_L);R.position.set(-PIVOT_L.x,PIVOT_L.y,PIVOT_L.z);holder.add(L,R);holder.updateMatrixWorld(true);
@@ -2951,7 +2951,7 @@ function procGear(root,P,minY){const hl=P.len/2,sc=clamp(P.len/16,.8,2.4),G=P.pg
   leg(0,G.nz*hl,true);leg(G.mx,G.mz*hl,false);leg(-G.mx,G.mz*hl,false);return out}
 function getModel(id,onp){
   if(cache[id])return cache[id];
-  cache[id]=(async()=>{const P=ALLP.find(p=>p.id===id);{const NZ2={"a5":[[[1.003,-1.113,-0.7631],[-1.004,-1.112,-0.7631]],0.506],"cf105":[[[0.74,-0.455,-0.8736],[-0.74,-0.455,-0.8736]],0.462],"f14":[[[1.434,-0.597,-0.9316],[-1.412,-0.597,-0.9321]],0.444],"f14x":[[[1.434,-0.597,-0.9316],[-1.412,-0.597,-0.9321]],0.444],"f16":[[[-0.003,-0.823,-0.941]],0.403],"f16d":[[[0.016,-0.155,-0.9174]],0.456],"f18":[[[0.495,-0.958,-0.9072],[-0.495,-0.958,-0.9072]],0.229],"f20":[[[-0.109,-0.975,-0.9982]],0.277],"f35":[[[0,-0.297,-0.7882]],0.331],"f35b":[[[0,-0.079,-0.7858]],0.411],"f4":[[[0.645,-0.534,-0.5877],[-0.645,-0.534,-0.5877]],0.406],"kf21":[[[0.582,-0.404,-0.8254],[-0.583,-0.405,-0.8244]],0.304],"mig15":[[[0.013,-0.476,-0.5818]],0.289],"mig25":[[[0.675,-0.624,-0.8286],[-0.671,-0.624,-0.8308]],0.587],"mig31":[[[0.716,-0.587,-0.9716],[-0.716,-0.587,-0.9716]],0.606],"sr71":[[[4.371,-0.366,-0.8091],[-4.376,-0.364,-0.8069]],0.672],"su15":[[[0.543,-0.821,-0.8493],[-0.543,-0.821,-0.8493]],0.447],"su30":[[[1.132,-0.919,-0.8532],[-1.132,-0.919,-0.8533]],0.452],"su33":[[[1.279,-1.638,-0.8882],[-1.279,-1.638,-0.8882]],0.538],"su47":[[[0.68,-0.329,-0.9384],[-0.68,-0.329,-0.9384]],0.369],"su57":[[[1.37,-0.657,-0.8255],[-1.37,-0.657,-0.8255]],0.365],"su57f":[[[1.37,-0.657,-0.8255],[-1.37,-0.657,-0.8255]],0.365],"t4":[[[0.701,-3.219,-0.7213],[-0.693,-3.22,-0.7213],[2.075,-3.219,-0.7213],[-2.088,-3.219,-0.7213]],0.601],"tu22":[[[0.871,-2.406,-0.8651],[-0.868,-2.407,-0.8673]],0.749],"x29":[[[-0.009,-0.798,-1.0]],0.321]};const z=P&&NZ2[id];if(z){P.noz=z[0];P.nozR=z[1]}}
+  cache[id]=(async()=>{const P=ALLP.find(p=>p.id===id);{const NZ2={"a5":[[[1.003,-1.113,-0.7631],[-1.004,-1.112,-0.7631]],0.506],"cf105":[[[0.74,-0.455,-0.8736],[-0.74,-0.455,-0.8736]],0.462],"f14":[[[1.434,-0.597,-0.9316],[-1.412,-0.597,-0.9321]],0.444],"f14x":[[[1.434,-0.597,-0.9316],[-1.412,-0.597,-0.9321]],0.444],"f16":[[[-0.003,-0.823,-0.941]],0.403],"f16d":[[[0.016,-0.155,-0.9174]],0.456],"f18":[[[0.452,-0.663,-0.8957],[-0.452,-0.663,-0.8957]],0.28],"f20":[[[-0.109,-0.975,-0.9982]],0.277],"f35":[[[0,-0.297,-0.7882]],0.331],"f35b":[[[0,-0.079,-0.7858]],0.411],"f4":[[[0.645,-0.534,-0.5877],[-0.645,-0.534,-0.5877]],0.406],"kf21":[[[0.582,-0.404,-0.8254],[-0.583,-0.405,-0.8244]],0.304],"mig15":[[[0.013,-0.476,-0.5818]],0.289],"mig25":[[[0.675,-0.624,-0.8286],[-0.671,-0.624,-0.8308]],0.587],"mig31":[[[0.716,-0.587,-0.9716],[-0.716,-0.587,-0.9716]],0.606],"sr71":[[[4.371,-0.366,-0.8091],[-4.376,-0.364,-0.8069]],0.672],"su15":[[[0.543,-0.821,-0.8493],[-0.543,-0.821,-0.8493]],0.447],"su30":[[[1.132,-0.919,-0.8532],[-1.132,-0.919,-0.8533]],0.452],"su33":[[[1.279,-1.638,-0.8882],[-1.279,-1.638,-0.8882]],0.538],"su47":[[[0.68,-0.329,-0.9384],[-0.68,-0.329,-0.9384]],0.369],"su57":[[[1.37,-0.657,-0.8255],[-1.37,-0.657,-0.8255]],0.365],"su57f":[[[1.37,-0.657,-0.8255],[-1.37,-0.657,-0.8255]],0.365],"t4":[[[0.701,-3.219,-0.7213],[-0.693,-3.22,-0.7213],[2.075,-3.219,-0.7213],[-2.088,-3.219,-0.7213]],0.601],"tu22":[[[0.871,-2.406,-0.8651],[-0.868,-2.407,-0.8673]],0.749],"x29":[[[-0.009,-0.798,-1.0]],0.321]};const z=P&&NZ2[id];if(z){P.noz=z[0];P.nozR=z[1]}}
     const buf=await fetchBin(isTom(id)?['models/f14.part0','models/f14.part1','models/f14.part2']:[P.file],onp);
     const gltf=await loader.parseAsync(buf,'');bakeSkins(gltf.scene);fixMaterials(gltf.scene);
     const M=prepModel(THREE,gltf.scene,isTom(id)?{...P,yaw:0}:P);{const f=EYEFIX[id];if(f&&M.eye){M.eye.x+=f[0];M.eye.y+=f[1];M.eye.z+=f[2]}}
@@ -5225,7 +5225,7 @@ const zoomK=()=>(st.zoomHold?4:1)*(st.zoomStep||1)>8?8:(st.zoomHold?4:1)*(st.zoo
 // radar-guided missiles (semi-active and active) against stealth: true stealth jets can't be tracked at all, low-observable jets only inside 1 km
 const STF=new Set(['f117','b2','f22','f35','f35b','su57','yf23','j20','j31','su75','f47']),LOB=new Set(['ho229','sr71','mig41','fa18e','rafale','typhoon','kf21','gripen']);
 const radSeek=s=>!!s&&!s.ir&&!s.bomb&&!s.arm&&!s.ag;
-function radOk(s,T,d){if(!radSeek(s)||!T||T.decoy)return true;const id=T.P&&T.P.id;if(STF.has(id))return d<=20000;if(LOB.has(id))return d<=1000;return true}
+function radOk(s,T,d){if(!radSeek(s)||!T||T.decoy)return true;if(s.turn>=.3&&lowAGL(T))return false;const id=T.P&&T.P.id;if(STF.has(id))return d<=20000;if(LOB.has(id))return d<=1000;return true}
 
 // missiles fly their real-world ranges: coast drag and lifetime solved per missile from its speed, burn time and range
 for(const k in MSL){const s=MSL[k];if(s.bomb||!s.range||s.turn<.1)continue;const burnD=(250+s.spd)/2*s.burn;s.life=Math.max(s.life,Math.min(260,s.range/(s.spd*.5)+s.burn));const ct=s.life-s.burn,need=Math.max(s.range*1.05-burnD,500);
@@ -5882,11 +5882,11 @@ $('btnQuit').onclick=()=>{pauseGame(false);NET.leave();toHangar()};
 const chaffs=[];
 function dropChaff(u,remote){if(!u||!u.alive||(!remote&&!(u.chf>0)))return;if(NET.on&&!remote&&!u.netRemote)NET.ev({k:'chf',from:u.nid});if(u===player){if(st.chaffCd>0)return;st.chaffCd=.9}
   if(!remote)u.chf-=2;{const rt=u.right(new V3()),up=u.up(new V3());for(let i=0;i<2;i++){const sd=i?1:-1;chaffs.push({p:u.pos.clone().addScaledVector(rt,sd*.8),v:u.vel.clone().multiplyScalar(.55).addScaledVector(rt,sd*rnd(8,14)).addScaledVector(up,-rnd(6,12)),life:7,L:7,pop:1})}}if(u===player)sfx.shot(900,.08,.1,'square');
-  for(const m of missiles)if(m.target===u&&!m.s.ir&&Math.random()<(u===player?.65:.4))m.target=null;
+  for(const m of missiles)if(m.target===u&&!m.s.ir&&Math.random()<cmChance(m,u,false)){m.target={decoy:true,chaff:1,ref:chaffs[chaffs.length-1]};m.cmN=(m.cmN||0)+1}
   if(u!==player&&RAD.stt===u&&Math.random()<.3)radBreak();}
 function dropFlares(u,remote){if(!u||!u.alive||(!remote&&u.flr<=0))return;if(NET.on&&!remote&&!u.netRemote)NET.ev({k:'flr',from:u.nid});if(u===player){if(st.flareCd>0)return;st.flareCd=.9;if(st.tut)st.tut.flared=true}
   if(!remote)u.flr-=2;{const rt=u.right(new V3()),up=u.up(new V3());for(let i=0;i<2;i++){const sd=i?1:-1,v=u.vel.clone().addScaledVector(rt,sd*rnd(14,22)).addScaledVector(up,-rnd(22,32)).add(_v.set(rnd(-3,3),rnd(-3,3),rnd(-3,3))),L=rnd(3.6,4.6);flares.push({p:u.pos.clone().addScaledVector(up,-.8).addScaledVector(rt,sd*.8),v,life:L,L,ph:Math.random()*6})}}
-  for(const m of missiles)if(m.target===u&&m.s.ir&&Math.random()<(u===player?.65:.4))m.target={decoy:true,ref:flares[flares.length-1]};
+  for(const m of missiles)if(m.target===u&&m.s.ir&&Math.random()<cmChance(m,u,true)){m.target={decoy:true,ref:flares[flares.length-1]};m.cmN=(m.cmN||0)+1}
 
   if(u===player)sfx.shot(300,.15,.15,'sawtooth')}
 function toggleEgg(){const P=player;if(!P||!P.alive)return;st.egg=!st.egg;
@@ -6018,21 +6018,20 @@ function update(dt){
   // missiles
   for(let i=missiles.length-1;i>=0;i--){const m=missiles[i];m.t+=dt;const s=m.s;
     m.spd+=(m.t<s.burn?260:-m.spd*m.spd*(s.kd||4.8e-5))*dt;m.spd=Math.min(m.spd,s.spd);let tp=null,tv=null;
-    if(m.target&&!m.target.decoy&&m.target.pos&&!radOk(s,m.target,m.target.pos.distanceTo(m.p)))m.target=null;   // a radar seeker loses a stealth jet
-    if(m.target&&m.target.decoy){if(m.target.ref&&m.target.ref.life>0){tp=m.target.ref.p;tv=m.target.ref.v}}else if(m.target&&m.target.alive&&!safeAt(m.target)){tp=m.target.pos;tv=m.target.vel}
+    {const sk=mslSeek(m,s,dt);if(sk){tp=sk.tp;tv=sk.tv}}
     if(tp&&m.t>.25){const d=tp.distanceTo(m.p),tgo=d/Math.max(m.spd,100),aim=_v.copy(tp).addScaledVector(tv,tgo*.9).sub(m.p).normalize();const a=m.dir.angleTo(aim),mx=s.turn*dt*(m.spd/700);
-      if(a>1.4&&m.t>1)m.target=null;else if(a>1e-5)m.dir.lerp(aim,Math.min(1,mx/a)).normalize()}else if(m.t<.25){m.dir.y-=.4*dt;m.dir.normalize()}
+      if(a>1e-5){if(a<=mx)m.dir.copy(aim);else mslTurn(m.dir,aim,mx);if(s.turn>=.3)m.spd*=1-Math.min(a,mx)*(m.t<s.burn?.06:.2)}}else if(m.t<.25){m.dir.y-=.4*dt;m.dir.normalize()}
     m.v.copy(m.dir).multiplyScalar(m.spd);m.p0=(m.p0||new V3()).copy(m.p);m.p.addScaledVector(m.v,dt);m.mesh.position.copy(m.p);m.mesh.lookAt(_v2.copy(m.p).add(m.dir));
     {const fl=m.mesh.userData.fl;if(fl){const on=m.t>.12&&m.t<s.burn;fl[0].visible=fl[1].visible=on;if(on)fl[0].scale.z=(WPN_DIM[m.type]||[0,.09])[1]*rnd(11,17)}}
     if(m.t<s.burn)fire.emit(m.p,_v.copy(m.v).multiplyScalar(.1),1.6,3,.12,1,.75,.4,1,0);
     smoke.emit(m.p,_v.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)),1.6,m.t<s.burn?9:5,m.t<s.burn?4.5:2,.92,.92,.92,m.t<s.burn?.55:.25,.8,.5);
-    let boom=false;for(const t of units){if(!t.alive||(t.team===m.owner.team&&!(m.target===t&&ffTanker(t,m.owner)))||safeAt(t))continue;
+    let boom=false;for(const t of units){if(!t.alive||(t.team===m.owner.team&&!(m.target===t&&ffTanker(t,m.owner)))||safeAt(t))continue;if(s.turn>=.3&&radSeek(s)&&lowAGL(t))continue;
       // relative path of the missile this frame (target moved too): closest point decides the proximity fuze
       const a0=_v2.copy(m.p0).sub(t.pos).addScaledVector(t.vel,dt),a1=_v3.copy(m.p).sub(t.pos),seg=_v.copy(a1).sub(a0),L2=seg.lengthSq(),k=L2>1e-6?clamp(-a0.dot(seg)/L2,0,1):1;const d=a0.addScaledVector(seg,k).length();
       if(d<t.radius+9&&m.t>.6){boom=true;if(!m.vis){damage(t,s.dmg*clamp(1.4-d/22,.3,1),t.team===m.owner.team?null:m.owner,m.p,'msl');if(m.owner===player&&t.alive)callout('HIT','#ffffff',1.1)}break}}
     if(!boom)for(const g of GTS){if(!g.alive||(g.team===m.owner.team&&!(m.target===g&&m.owner===player)))continue;if(g.pos.distanceTo(m.p)<g.radius+8&&m.t>.6){boom=true;if(!m.vis)gtDamage(g,s.dmg*1.1,g.team===m.owner.team?null:m.owner);break}}
     if(m.p.y<ground(m.p.x,m.p.z))boom=true;if(!boom&&m.t>.3&&BLK.cells.size&&blkSeg(m.p0,m.p))boom=true;if(!boom&&m.t>.3&&CITY.on&&m.p.y<600){const r=citySeg(m.p0,m.p);if(r){boom=true;m.p.copy(r.p)}}
-    if(boom||m.t>s.life||m.t*m.spd>m.range*1.3){if(boom){explosion(m.p,.6);blkBlast(m.p,9,m.vis?null:m.owner);cityBlast(m.p,22,s.dmg*1.4,m.vis?null:m.owner)}m.dead=true;scene.remove(m.mesh);missiles.splice(i,1)}}
+    if(boom||m.t>s.life||m.t*m.spd>m.range*1.3||(s.turn>=.3&&!s.ag&&!s.arm&&m.t>s.burn+1&&m.spd<Math.max(140,s.spd*.17))){if(boom){explosion(m.p,.6);blkBlast(m.p,9,m.vis?null:m.owner);cityBlast(m.p,22,s.dmg*1.4,m.vis?null:m.owner)}m.dead=true;scene.remove(m.mesh);missiles.splice(i,1)}}
   if(st.chaffCd>0)st.chaffCd-=dt;for(let i=chaffs.length-1;i>=0;i--){const c=chaffs[i];c.life-=dt;c.v.multiplyScalar(Math.exp(-dt*2.5));c.v.y-=1.5*dt;c.p.addScaledVector(c.v,dt);{const age=(c.L||5)-c.life,R=3+age*2.2;if(c.pop){c.pop=0;for(let k=0;k<14;k++)fire.emit(c.p,_v.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(rnd(6,16)).addScaledVector(c.v,.6),.28,.12,rnd(.5,1.1),.9,.95,1,.9,2.5);smoke.emit(c.p,_v.copy(c.v).multiplyScalar(.5),1.2,7,.9,.9,.92,.95,.3,1.5)}if(age<2.5&&Math.random()<.7)fire.emit(_v2.copy(c.p).add(_v3.set(rnd(-R,R),rnd(-R,R),rnd(-R,R))),_v.set(rnd(-1,1),-.8,rnd(-1,1)),.22,.1,rnd(.15,.4),.85,.92,1,.75*(1-age/2.5),0);if(Math.random()<.3)smoke.emit(_v2.copy(c.p).add(_v3.set(rnd(-R,R),rnd(-R,R),rnd(-R,R))),_v.set(0,-.6,0),3,7+age*2,2.2,.82,.85,.9,.07*clamp(c.life/3,0,1),.4)}if(c.life<=0)chaffs.splice(i,1)}
   for(let i=flares.length-1;i>=0;i--){const f=flares[i];f.life-=dt;f.v.y-=G*.7*dt;f.v.multiplyScalar(Math.exp(-dt*1.6));f.p.addScaledVector(f.v,dt);{const L=f.L||4,a=clamp(f.life/L,0,1),ig=Math.min(1,(L-f.life)/.12),fl=.75+.25*Math.sin((f.ph||0)+f.life*47),hot=a>.25?1:a/.25;fire.emit(f.p,_v.set(0,0,0),(2.2+2.6*a)*ig*fl,.6,.1,1,.75+.25*a,.35+.6*a*a,1,0);fire.emit(f.p,_v.set(0,0,0),(5+5*a)*ig*fl,2,.07,1,.6+.3*a,.3+.3*a,.35*hot,0);if(Math.random()<.9)smoke.emit(f.p,_v.set(rnd(-.6,.6),rnd(.2,1.2),rnd(-.6,.6)),.6,3.2,2.6+a,.93,.93,.93,.2+.16*a,.6);if(Math.random()<.25*a)fire.emit(f.p,_v.set(rnd(-6,6),rnd(-9,-2),rnd(-6,6)),.35,.1,.35,1,.8,.4,.9,0)}if(f.life<=0)flares.splice(i,1)}
   for(const u of units){if(!u.alive)continue;try{exhaustGround(u,dt)}catch(e){}
@@ -6446,7 +6445,7 @@ function drawHUD(){
   for(const m of missiles){if(m.owner.team===P.team&&mslFree(m)){const dx=m.p.x-P.pos.x,dz=m.p.z-P.pos.z,a=Math.atan2(dx,dz)-hdg,r=Math.min(Math.hypot(dx,dz)/12000,1)*rr;hx.strokeStyle=blue;hx.strokeRect(rx-Math.sin(a)*r-2,ry-Math.cos(a)*r-2,4,4);continue}if(m.target!==P)continue;const dx=m.p.x-P.pos.x,dz=m.p.z-P.pos.z,a=Math.atan2(dx,dz)-hdg,r=Math.min(Math.hypot(dx,dz)/12000,1)*rr;hx.fillStyle=amber;hx.fillRect(rx-Math.sin(a)*r-2,ry-Math.cos(a)*r-2,4,4)}
   for(const b of BASES){const dx=b.x-P.pos.x,dz=b.z-P.pos.z,a=Math.atan2(dx,dz)-hdg,r=Math.min(Math.hypot(dx,dz)/12000,1)*rr;hx.strokeStyle=b.team===P.team?green:red;hx.strokeRect(rx-Math.sin(a)*r-5,ry-Math.cos(a)*r-3,10,6)}
   hx.fillStyle=ink;hx.beginPath();hx.moveTo(rx,ry-7);hx.lineTo(rx+5,ry+5);hx.lineTo(rx-5,ry+5);hx.fill();txt('12 km',rx,ry+rr+16,11,dim,'center');}
-  if(st.mode!=='heli'){const hasR=!P.P.prop&&(RADR[P.P.id]??70)>0;if(hasR)drawRadarMfd(P,rx-rr-14-190,ry+rr-190,190,190,ink,dim,amber,red,green);else MFD.rects.rad=null;try{drawRwr(P,rx-rr-14-(hasR?190+10:0)-150,ry+rr-174,150)}catch(e){}}}
+  if(st.mode!=='heli'){const hasR=!P.P.prop&&(RADR[P.P.id]??70)>0;if(hasR)drawRadarMfd(P,rx-rr-14-190,ry+rr-190,190,190,ink,dim,amber,red,green);else MFD.rects.rad=null;try{drawRwr(P,rx-rr-14-(hasR?190+10:0)-150,ry+rr-174,150)}catch(e){}try{mpHint(P,cx,cy,amber)}catch(e){}}}
   
   if(st.nuke&&st.nuke.phase==='fall'){const left=Math.max(0,NUKE_FALL-st.nuke.t);const bl=Math.floor(performance.now()/250)%2;
     txt('☢ 핵폭탄 투하',cx,Hh*.2,30,bl?'#ffd84a':'#ff4a3d','center',700);txt(`폭발까지 ${left.toFixed(1)}초`,cx,Hh*.2+32,16,'#e9eef2','center',600)}
@@ -8748,7 +8747,7 @@ function mistelTick(dt){   // bombs first: the bomber must still be attached whe
     if(b.hs===undefined)b.hs=Math.hypot(b.v.x,b.v.z);const hs=Math.hypot(b.v.x,b.v.z);if(hs>1){b.v.x*=b.hs/hs;b.v.z*=b.hs/hs}b.v.y+=G*dt*.82}
   mistelUnits()}   // the bomber flies on under its own engines: it sinks slowly instead of dropping
 Object.assign(globalThis.BIN_PARTS||(globalThis.BIN_PARTS={}),{"models/fa18f.glb":3});
-(function fa18fFix(n){try{delete NZ.f18;delete EYEFIX.f18;delete SURF3.f18}catch(e){if(n<80)setTimeout(()=>fa18fFix(n+1),50)}})(0);
+/* F/A-18F (new model): nozzle centres come from gulf/noz_fix.json (measured on this mesh); the eye offset and tail-surface boxes of id f18 stay as they are */
 /* ================= VTOL: L switches the jump jets to hover mode ================= */
 const VTOL_IDS=new Set(['av8b','harrgr3','seaharr','yak141','f35b']);
 function vtolFly(u,dt,c){u.ctl=c;const Y=_vtY.set(0,1,0),fh=u.fwd(_vtF);fh.y=0;if(fh.lengthSq()<1e-6)fh.set(0,0,1);fh.normalize();const rt=_vtR.crossVectors(Y,fh).normalize();
@@ -8845,6 +8844,66 @@ function drawRadarMfd(P,x,y,w,h,ink,dim,amber,red,green){MFD.rects.rad={x,y,w,h}
     txt(`${(c.r/1000).toFixed(1)}km  Vc ${Math.round(c.vc*1.944)}kt`,x+w/2,y+h-5,10,red,'center');txt(`ALT ${Math.round(c.alt*3.281/100)*100}ft  ASP ${180-asp}°`,x+w/2,y+29,10,red,'center')}
     if(RAD.lostT>.2)txt('MEM',x+w/2,y+44,12,amber,'center',700)}
   const slot=P.msl[st.slot],spec=slot&&MSL[slot.type];if(spec&&!spec.ir&&!spec.bomb&&!spec.arm){const rr=spec.range*P.st.rangeMul;if(rr<rng){hx.strokeStyle='rgba(255,181,71,.8)';hx.lineWidth=2;hx.beginPath();hx.arc(ox,oy,R*rr/rng,A0-.09,A0+.09);hx.stroke();hx.lineWidth=1}}}
+
+/* ================= live reflections: a cube camera at the player re-captures sky, clouds, terrain and sea (one face per frame) and feeds scene.environment ================= */
+const LE={rt:null,cc:null,pm:null,out:null,face:-1,wait:0,base:null,n:0};
+function liveEnvTick(dt){const want=(GQ==='ultra'||GQ==='high'||window.__liveEnv)&&player&&player.alive&&player.grp&&!st.paused&&!NIGHT.on&&st.mode!=='hangar';
+  if(!want){if(LE.base&&scene.environment!==LE.base&&(!player||!player.alive))scene.environment=LE.base;return}
+  if(!LE.rt){LE.base=scene.environment;LE.rt=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType});   // 256 = the size the start-up environment was built at, so no shader has to be recompiled when the live one takes over
+   LE.cc=new THREE.CubeCamera(4,60000,LE.rt);LE.pm=new THREE.PMREMGenerator(renderer)}
+  LE.wait-=dt;if(LE.face<=0&&LE.wait>0)return;const cc=LE.cc;
+  const prt=renderer.getRenderTarget(),pf=renderer.getActiveCubeFace(),pmp=renderer.getActiveMipmapLevel(),xr=renderer.xr.enabled,sa=renderer.shadowMap.autoUpdate,vis=player.grp.visible;
+  renderer.xr.enabled=false;renderer.shadowMap.autoUpdate=false;player.grp.visible=false;
+  try{if(LE.face<0){cc.position.copy(player.pos);cc.update(renderer,scene);LE.face=6}
+    else{if(LE.face===0){cc.position.copy(player.pos);cc.position.y=Math.max(cc.position.y,ground(cc.position.x,cc.position.z)+6);cc.updateMatrixWorld(true)}
+      renderer.setRenderTarget(LE.rt,LE.face);renderer.render(scene,cc.children[LE.face]);LE.face++}}
+  finally{player.grp.visible=vis;renderer.shadowMap.autoUpdate=sa;renderer.xr.enabled=xr;renderer.setRenderTarget(prt,pf,pmp)}
+  if(LE.face>=6){LE.face=0;LE.wait=(typeof QA!=='undefined'&&QA.ms>24)?2.5:GQ==='ultra'?.25:.6;   // a machine that is already below ~40 fps refreshes the reflections only now and then
+   LE.out=LE.pm.fromCubemap(LE.rt.texture,LE.out);scene.environment=LE.out.texture;LE.n++}}
+
+/* ================= persistent seekers (memory, re-acquisition, turn energy) + multipath below 40 m ================= */
+var MPATH=40;   // metres above ground / sea: under this a radar sees the target's reflection off the surface (multipath) and cannot hold a lock
+function lowAGL(T){return !!(T&&T.P&&!T.kind&&T.alive&&T.pos&&T.pos.y-ground(T.pos.x,T.pos.z)<MPATH)}
+const _ms1=new V3(),_ms2=new V3(),_ms3=new V3(),_mp1=new V3(),_mp2=new V3();
+const mslGimbal=s=>s.ir&&s.cone>=.6?1.55:1.4;   // how far off its nose a seeker can still look (rad)
+function mslSees(m,T,fov){if(!T||!T.alive||!T.pos||safeAt(T))return false;_ms1.subVectors(T.pos,m.p);const d=_ms1.length();if(!radOk(m.s,T,d))return false;return m.dir.dot(_ms1.divideScalar(Math.max(d,1)))>Math.cos(fov)}
+const irGen=s=>s.cone>=.6?3:s.turn>=1?2:1;   // infrared seeker generation: 3 = R-73 / IRIS-T / MICA IR / PL-10 / Magic II class, 2 = AIM-9M / R-60M / PL-5 class, 1 = AIM-9B / R-3S
+// can the seeker pick the target out near the point p it is staring at (a decoy, or the spot where the target should be by now)?
+function mslNear(m,T,p,fov){if(!mslSees(m,T,mslGimbal(m.s)))return false;_ms2.subVectors(p,m.p).normalize();return _ms1.dot(_ms2)>Math.cos(fov)}
+function mslReacq(m,T){return mslNear(m,T,m.memP,m.s.ir?(irGen(m.s)===3?.5:.35):.4)}
+function mslTurn(dir,aim,ang){_ms3.crossVectors(dir,aim);const l=_ms3.length();if(l<1e-6){_ms3.set(0,1,0).cross(dir);if(_ms3.lengthSq()<1e-6)_ms3.set(1,0,0);_ms3.normalize()}else _ms3.divideScalar(l);dir.applyAxisAngle(_ms3,ang).normalize()}
+// chance that one flare / chaff release pulls this missile off u
+function cmChance(m,u,flare){const s=m.s;_ms1.subVectors(u.pos,m.p);const d=_ms1.length();_ms1.divideScalar(Math.max(d,1));let p;
+  if(flare){const g=irGen(s);p=g===3?.28:g===2?.45:.7;if((u.ab||0)>.3)p*=.5;if(d<1500)p*=.7;if(d<700)p*=.5}   // afterburner heat, point-blank range and newer seekers shrug most flares off
+  else{const sp=u.vel.length(),beam=sp>1?1-Math.abs(_ms1.dot(u.vel))/sp:1;p=beam>.8?.6:beam>.55?.25:.06;if(d<700)p*=.6}   // chaff only blinds a radar seeker while the jet beams (flies across the missile's line of sight)
+  return Math.min(.9,p*(u===player?1.25:1))}
+function mslSeek(m,s,dt){let T=m.target;if(!m.memP){m.memP=new V3();m.memV=new V3();m.lost=0}
+  if(m.tg0===undefined)m.tg0=null;if(T&&!T.decoy&&T!==m.tg0){m.tg0=T;m.mem=0;m.memOk=0}   // launched at / data-linked to a real target: remember it
+  if(T&&T.decoy){if(m.memOk)m.memP.addScaledVector(m.memV,dt);   // while it stares at a decoy it keeps dead-reckoning the real jet
+    if(!(T.ref&&T.ref.life>0)){m.target=T=null;m.mem=1;m.lost=1}   // the decoy burnt out / thinned out: search where the jet should be now
+    else if(m.tg0&&m.tg0.alive){let rate,fov;
+      if(T.chaff){_ms2.subVectors(m.tg0.pos,m.p).normalize();const sp=m.tg0.vel.length(),beam=sp>1?1-Math.abs(_ms2.dot(m.tg0.vel))/sp:1;rate=beam>.8?.35:beam>.55?1.5:5;fov=.4}   // doppler: once the jet stops beaming it stands out from the chaff cloud at once
+      else{const g=irGen(s);rate=(g===3?5:g===2?2.5:.8)*(1+1.6*(m.tg0.ab||0));fov=g===3?.6:g===2?.4:.25}   // the hot jet outshines the flare again: sooner in afterburner and for newer seekers, as long as the flare has not drifted too far from it
+      if(Math.random()<dt*rate&&mslNear(m,m.tg0,T.ref.p,fov)){m.target=T=m.tg0;m.reacq=(m.reacq||0)+1}}}
+  let mp=false;
+  if(T&&!T.decoy&&T.alive&&T.pos&&!safeAt(T)){
+    if(radSeek(s)&&s.turn>=.3&&lowAGL(T))mp=true;   // multipath: the radar seeker chases the reflection under the surface
+    else if(m.t>1?!mslSees(m,T,mslGimbal(s)):!radOk(s,T,T.pos.distanceTo(m.p))){m.target=T=null;m.mem=1;m.lost=0}}   // out of the gimbals, or a stealth jet beyond burn-through range
+  if(!T&&m.mem&&m.memOk&&m.tg0&&m.tg0.alive){m.lost+=dt;m.memP.addScaledVector(m.memV,dt);
+    if(m.lost>3.5)m.mem=0;   // the memory runs out: ballistic from here
+    else if(m.lost>(s.ir?.5:.9)&&mslReacq(m,m.tg0)){m.target=T=m.tg0;m.mem=0;m.reacq=(m.reacq||0)+1}}
+  else if(!T&&m.mem&&!(m.memOk&&m.tg0&&m.tg0.alive))m.mem=0;   // nothing to remember (never tracked it, or it is gone)
+  m.mp=mp;
+  if(T&&T.decoy)return{tp:T.ref.p,tv:T.ref.v};
+  if(T&&T.alive&&!safeAt(T)){m.memP.copy(T.pos);m.memV.copy(T.vel);m.memOk=1;
+    if(mp){const gy=ground(T.pos.x,T.pos.z);return{tp:_mp1.set(T.pos.x,2*gy-T.pos.y-4,T.pos.z),tv:_mp2.set(T.vel.x,-T.vel.y,T.vel.z)}}
+    return{tp:T.pos,tv:T.vel}}
+  if(!T&&m.mem&&m.memOk)return{tp:m.memP,tv:m.memV};
+  return null}
+// HUD: tell the pilot why the radar will not take a low target
+function mpHint(P,cx,cy,amber){const slot=P.msl[st.slot],sp=slot&&MSL[slot.type];if(!sp||!radSeek(sp)||!(sp.turn>=.3)||st.locked||quiet())return;const f=P.fwd(_ms1);
+  for(const e of enemiesOf(P)){if(!e.alive||!lowAGL(e))continue;_ms2.subVectors(e.pos,P.pos);const d=_ms2.length();if(d>Math.min(sp.range*(P.st.rangeMul||1),40000)||f.angleTo(_ms2)>.22)continue;
+    txt('멀티패스 · 지상 40m 아래 표적은 레이더 락 불가',cx,cy+74,13,amber,'center',700);return}}
 /* ================= CINEMATIC SLOW MOTION (near misses, close kills) ================= */
 let sloEl=null;
 function sloOv(a){if(!sloEl){sloEl=document.createElement('div');sloEl.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:29;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 42%,rgba(8,10,14,.78) 100%);opacity:0;transition:none';document.body.appendChild(sloEl)}sloEl.style.opacity=a.toFixed(3)}
