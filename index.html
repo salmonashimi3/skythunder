@@ -844,7 +844,7 @@ S.parts=Object.assign({eng:0,arm:0,gun:0,msl:0},S.parts||{});for(const k of['a4'
 function bombsFor(id,def=[['mk82',6]]){const L=BOMBS[id]||def;return S.premium?L.map(([t,n])=>[t,n+(MSL[t]&&MSL[t].nuke?1:0)]):L}   // premium pass: one more nuke on nuclear bombers
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 /* ================= UPDATE CHECK + UPDATE GIFT ================= */
-const BUILD_V='20261212105007';
+const BUILD_V='20261212120650';
 (function(){const GIFT='upd_20261210',N=1000000;
   if(!S.gifts||typeof S.gifts!=='object')S.gifts={};
   if(!S.gifts[GIFT]){S.gifts[GIFT]=1;S.coins=(S.coins||0)+N;save();
@@ -6626,7 +6626,7 @@ function renderHangar(){
   {const vP=PLANES[planeIndex(viewId)]||PLANES[0],g=NGRP(vP.nation),nx=PLANES.find(p=>NGRP(p.nation)===g&&!p.pack&&!planeOpen(p));$('hProgT').textContent=nx?`${S.matches%10}/10판 · ${NGRP_NAME[g]} 랭크 ${ROMAN[nx.tier]}: ${lockText(nx)}`:`${S.matches%10}/10판 · ${NGRP_NAME[g]} 트리 전부 열림`}
   $('hCoins').textContent=S.devPass?'∞':S.coins.toLocaleString();$('hGold').textContent=(S.gold||0).toLocaleString();$('btnShop').textContent=`상점 · 상자 ${S.devPass?'∞':S.crates}`;
   {let h='',lt=0;const q=psNorm(($('pSearch')||{}).value||'');PLANES.forEach((P,i)=>{if(q&&!psMatch(P,q))return;if(P.tier!==lt){lt=P.tier;const n=PLANES.filter(p=>p.tier===lt).length,op=tierOpen(lt);h+=`<div class="tierH${op?'':' lk'}"><b class="tierb">${ROMAN[lt]}</b><span>랭크 ${ROMAN[lt]} · ${TIER_NAMES[lt]}</span><small>${op?`${tierHave(lt)}/${n} 보유`:'잠김'}</small></div>`}
-    const s=status(i);const lab=s==='own'?(S.sel===P.id?'탑승 중':'보유'):s==='pack'?'🎬 최고의 총 팩':s==='buy'?(P.price?`${P.price.toLocaleString()} 코인`:'기본 지급'):'잠김';
+    const s=status(i);const lab=s==='own'?(S.sel===P.id?'탑승 중':'보유'):s==='pack'?'🎬 최고의 총 팩':s==='buy'?(P.price?`${fmtCoin(P.price)} 코인`:'기본 지급'):'잠김';
     h+=`<button class="ac ${s}${viewId===P.id?' sel':''}" data-id="${P.id}"><span class="i br">${brTxt(P)}</span><span class="n">${P.name}</span><span class="s">${lab}</span></button>`});$('list').innerHTML=h||'<div class="hint" style="padding:10px">검색 결과 없음</div>'}
   $('list').querySelectorAll('.ac').forEach(b=>b.onclick=()=>{viewId=b.dataset.id;if((S.owned[viewId]||S.devPass)){S.sel=viewId;save()}renderHangar();showHangarModel()});
   const i=planeIndex(viewId),P=PLANES[i],s=status(i),base=statsFor(P,viewId,false),cur=statsFor(P,viewId,true);
@@ -6656,7 +6656,7 @@ function renderHangar(){
   if(!S.tut){tileText(go,'튜토리얼 시작','처음이면 여기부터');go.disabled=false;go.dataset.act='tut';tileText($('btnTut'),'튜토리얼 건너뛰기','바로 출격')}
   else if(s==='own'){tileText(go,'출격','5대5 데스매치');go.disabled=false;go.dataset.act='go';tileText($('btnTut'),'튜토리얼','기본 조작')}
   else if(s==='pack'){const K=PACKS[P.pack];tileText(go,K.name,`${K.price.toLocaleString()} 코인`);go.disabled=S.coins<K.price;go.dataset.act='pack';tileText($('btnTut'),'튜토리얼','기본 조작')}
-  else if(s==='buy'){tileText(go,'구매',`${P.price.toLocaleString()} 코인`);go.disabled=S.coins<P.price;go.dataset.act='buy';tileText($('btnTut'),'튜토리얼','기본 조작')}
+  else if(s==='buy'){tileText(go,'구매',`${fmtCoin(P.price)} 코인`);go.disabled=S.coins<P.price;go.dataset.act='buy';tileText($('btnTut'),'튜토리얼','기본 조작')}
   else{tileText(go,'잠김',lockText(P));go.disabled=true;go.dataset.act='';tileText($('btnTut'),'튜토리얼','기본 조작')}
 }
 $('tabPaint').onclick=()=>{tab='paint';renderHangar()};$('tabUp').onclick=()=>{tab='up';renderHangar()};
@@ -6720,12 +6720,12 @@ function renderJetShop(){$('shopCoins').textContent=S.devPass?'∞':S.coins.toLo
   for(let t=1;t<TIER_NAMES.length;t++){const ps=PLANES.filter(p=>p.tier===t&&NGRP(p.nation)===treeNat);if(!ps.length)continue;const open=ps.some(p=>!p.pack&&planeOpen(p))||ps.every(p=>p.pack);
     h+=`<div class="trow${open?'':' lk'}"><div class="trank" title="${TIER_NAMES[t]}">${ROMAN[t]}<small>${open?`${ps.filter(p=>S.owned[p.id]).length}/${ps.length}`:'잠김'}</small></div><div class="tcells"><div class="tname">${TIER_NAMES[t]}${open?'':` · ${lockText(ps.find(p=>!p.pack)||ps[0])}`}</div>`+
     ps.map((P,k)=>{const own=!!(S.owned[P.id]||S.devPass),st=own?'own':P.pack?'buy':planeOpen(P)?'buy':'lock';
-      return`${k?'<span class="tarr">›</span>':''}<button class="tc ${st}${treeSel===P.id?' sel':''}" data-t="${P.id}" title="${P.name}"><span class="t1"><span class="bv">${brTxt(P)}</span><span class="nt">${P.bomber?'💣':P.prop?'✈︎':''}</span></span><span class="nm">${shortName(P)}</span><span class="pr">${own?'✓ 보유':P.pack?'🎬 팩':st==='lock'?'🔒':P.price?P.price.toLocaleString():'무료'}</span></button>`}).join('')+'</div></div>'}
+      return`${k?'<span class="tarr">›</span>':''}<button class="tc ${st}${treeSel===P.id?' sel':''}" data-t="${P.id}" title="${P.name}"><span class="t1"><span class="bv">${brTxt(P)}</span><span class="nt">${P.bomber?'💣':P.prop?'✈︎':''}</span></span><span class="nm">${shortName(P)}</span><span class="pr">${own?'✓ 보유':P.pack?'🎬 팩':st==='lock'?'🔒':P.price?fmtCoin(P.price):'무료'}</span></button>`}).join('')+'</div></div>'}
   $('jshop').innerHTML=h+'</div>';
   $('jshop').querySelectorAll('.nt2').forEach(b=>b.onclick=()=>{treeNat=b.dataset.g;const f=PLANES.find(p=>NGRP(p.nation)===treeNat);if(f&&NGRP((PLANES.find(p=>p.id===treeSel)||f).nation)!==treeNat)treeSel=f.id;renderJetShop()});
   const P=PLANES.find(p=>p.id===treeSel)||PLANES[0],own=!!(S.owned[P.id]||S.devPass),open=planeOpen(P),can=open&&!own&&S.coins>=P.price;
   $('tinfo').innerHTML=`<div><b>${P.name}</b><div class="hint">랭크 ${ROMAN[P.tier]} · BR ${brTxt(P)} · ${NAT[P.nation]||P.nation}${STF.has(P.id)?' · 스텔스 (레이더 미사일 20km 안만)':LOB.has(P.id)?' · 저피탐 (레이더 미사일 1km 안만)':''}${P.carrier?' · 함재기':''}${P.prop?' · 프롭기':''}${P.bomber?' · 폭격기':''} · 최고속도 ${Math.round(topSpeed(P))} km/h</div>${P.gunners?`<div class="hint">🔫 사수: ${P.gunners.map(g=>g.n).join(' · ')}</div>`:''}${P.note?`<div class="hint" style="color:#ffd23a">※ ${P.note}</div>`:''}</div>`+
-    (own?`<button class="primary" id="tGo">타기</button>`:P.pack?`<span class="row" style="gap:10px;align-items:center"><span class="num">${PACKS[P.pack].price.toLocaleString()} 코인</span><button class="primary" id="tPack">${PACKS[P.pack].name} 구매</button></span>`:`<span class="row" style="gap:10px;align-items:center"><span class="num">${P.price?P.price.toLocaleString()+' 코인':'무료'}</span><button class="${can?'primary':''}" id="tBuy" ${can?'':'disabled'}>${!open?lockText(P):S.coins<P.price?'코인 부족':'구매'}</button><button id="tGold" style="border-color:#ffd23a;color:#ffd23a">👑 골드로 바로 구매 · ${goldPrice(P).toLocaleString()}</button></span>`);
+    (own?`<button class="primary" id="tGo">타기</button>`:P.pack?`<span class="row" style="gap:10px;align-items:center"><span class="num">${PACKS[P.pack].price.toLocaleString()} 코인</span><button class="primary" id="tPack">${PACKS[P.pack].name} 구매</button></span>`:`<span class="row" style="gap:10px;align-items:center"><span class="num">${P.price?fmtCoin(P.price)+' 코인':'무료'}</span><button class="${can?'primary':''}" id="tBuy" ${can?'':'disabled'}>${!open?lockText(P):S.coins<P.price?'코인 부족':'구매'}</button><button id="tGold" style="border-color:#ffd23a;color:#ffd23a">👑 골드로 바로 구매 · ${fmtCoin(goldPrice(P))}</button></span>`);
   $('jshop').querySelectorAll('.tc').forEach(b=>b.onclick=()=>{treeSel=b.dataset.t;viewId=treeSel;if(S.owned[viewId]||S.devPass){S.sel=viewId;save()}renderJetShop();renderHangar();showHangarModel()});
   const tp=$('tPack');if(tp)tp.onclick=()=>{if(buyPack(P.pack)){S.sel=P.id;viewId=P.id;save();renderJetShop();renderHangar();showHangarModel()}};
   const tb=$('tBuy');if(tb)tb.onclick=()=>{if(P.pack)return;if(!planeOpen(P)||S.coins<P.price||S.owned[P.id])return;S.coins-=P.price;S.owned[P.id]=true;S.sel=P.id;viewId=P.id;save();sfx.init();sfx.shot(660,.18,.14,'triangle');toast(`${P.name} 구매 완료!`);renderJetShop();renderHangar();showHangarModel()};
@@ -9105,6 +9105,7 @@ function meta14Fx(dt){const P=player;try{m14FxTick(dt)}catch(e){}try{meta14Dock(
 function meta14Touch(P){if(P!==player||!isMeta14(P)||st.egg||st.cine||P.ejected||P.selfWreck||P.selfShot)return false;
   const sea=H(P.pos.x,P.pos.z)<=.5;if(meta14Landing(P))return false;
   if(M14.save<=0)meta14Save(P,sea);P.pos.y=Math.max(P.pos.y,meta14Floor(P));if(P.dir.y<.1){P.dir.y=.3;P.dir.normalize()}P.speed=Math.max(P.speed,150);P.vel.copy(P.dir).multiplyScalar(P.speed);return true}
+function fmtCoin(n){n=+n||0;if(n<1e9)return n.toLocaleString();try{return new Intl.NumberFormat((globalThis.PA_LANG&&globalThis.PA_LANG())||'ko',{notation:'compact',maximumFractionDigits:1}).format(n)}catch(e){return n.toLocaleString()}}
 /* ================= CINEMATIC SLOW MOTION (near misses, close kills) ================= */
 let sloEl=null;
 function sloOv(a){if(!sloEl){sloEl=document.createElement('div');sloEl.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:29;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 42%,rgba(8,10,14,.78) 100%);opacity:0;transition:none';document.body.appendChild(sloEl)}sloEl.style.opacity=a.toFixed(3)}
