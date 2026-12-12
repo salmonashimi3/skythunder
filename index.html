@@ -473,6 +473,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #hangar.wt .hpick button small{color:var(--dim);font-size:11px}
 #hangar.wt .hpick button.on{border-color:#e3a73c;box-shadow:0 0 0 1px #e3a73c,0 0 18px rgba(227,167,60,.35)}
 </style>
+<style>#hangar.wt .stage .nm{max-width:calc(100vw - 382px);word-break:keep-all;overflow-wrap:anywhere}@media (max-width:980px){#hangar.wt .stage .nm{max-width:calc(100vw - 332px)}}@media (max-width:760px){#hangar.wt .stage .nm{max-width:calc(100vw - 24px)}}.wtPre .wtRide{flex:0 1000 auto;min-width:0}</style>
 </head>
 <body>
 
@@ -843,7 +844,7 @@ S.parts=Object.assign({eng:0,arm:0,gun:0,msl:0},S.parts||{});for(const k of['a4'
 function bombsFor(id,def=[['mk82',6]]){const L=BOMBS[id]||def;return S.premium?L.map(([t,n])=>[t,n+(MSL[t]&&MSL[t].nuke?1:0)]):L}   // premium pass: one more nuke on nuclear bombers
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 /* ================= UPDATE CHECK + UPDATE GIFT ================= */
-const BUILD_V='20261212010713';
+const BUILD_V='20261212014622';
 (function(){const GIFT='upd_20261210',N=1000000;
   if(!S.gifts||typeof S.gifts!=='object')S.gifts={};
   if(!S.gifts[GIFT]){S.gifts[GIFT]=1;S.coins=(S.coins||0)+N;save();
@@ -2534,6 +2535,7 @@ function renderAch(){S.ach=S.ach||{};const n=ACH.filter(a=>S.ach[a[0]]).length;$
 addEventListener('pointerdown',()=>{try{sfx.init();sfx.resume()}catch(e){}},true);addEventListener('touchend',()=>{try{sfx.init();sfx.resume()}catch(e){}},true);addEventListener('keydown',()=>{try{sfx.init();sfx.resume()}catch(e){}},true);
 setInterval(()=>{try{const a=sfx.status(),b=document.getElementById('sndBadge');if(!b)return;const off=a.state==='suspended'||a.state==='interrupted'||a.muted||a.vol<=0;b.hidden=!off||a.state==='none';
   b.textContent=a.muted?'🔇 음소거 중 · M 또는 눌러서 켜기':a.vol<=0?'🔇 음량 0 · 눌러서 켜기':'🔇 소리 켜기 (눌러 주세요)'}catch(e){}},700);
+const GB={g0:4,g1:7.5,vol:.66};
 const sfx=(()=>{let ctx=null,master,deaf,duck,eng={},gun={},tone={},muted=false,brown,white;
   const nb=()=>{const b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5}return b};
   const wb=()=>{const b=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b};
@@ -2587,6 +2589,33 @@ const sfx=(()=>{let ctx=null,master,deaf,duck,eng={},gun={},tone={},muted=false,
     wind(spd,aoa,ck){if(!ctx)return;if(!this._wd){const s=ctx.createBufferSource();s.buffer=white;s.loop=true;const f=ctx.createBiquadFilter();f.type='bandpass';f.Q.value=.5;f.frequency.value=1400;const g=ctx.createGain();g.gain.value=0;s.connect(f).connect(g).connect(master);s.start();
         const b=ctx.createBufferSource();b.buffer=brown;b.loop=true;const bg=ctx.createGain();bg.gain.value=0;b.connect(bg).connect(master);b.start();this._wd={f,g,bg}}
       const t=ctx.currentTime,k=clamp(spd/320,0,1.6);this._wd.g.gain.setTargetAtTime(k*k*(ck?.16:.07),t,.2);this._wd.f.frequency.setTargetAtTime(700+k*1800,t,.2);this._wd.bg.gain.setTargetAtTime(clamp((aoa-.2)/.4,0,1)*k*(ck?.5:.25)*(.7+.3*Math.random()),t,.05)},
+    // anti-G straining (L-1 / AGSM): under high g the pilot holds each breath against the squeeze and snatches a sharp "kah-hhp" every two or three seconds; easing off leaves a few heavy breaths, g-loc is silent
+    breath(g,ck,out,dt){if(!ctx)return;const t=ctx.currentTime,B=this._br||(this._br={next:0,lvl:0,rec:0,on:0,n:0,last:0});dt=dt||.016;
+      if(!B.bus){const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=300;const pk=ctx.createBiquadFilter();pk.type='peaking';pk.frequency.value=1600;pk.Q.value=.8;pk.gain.value=3;
+        const l1=ctx.createBiquadFilter();l1.type='lowpass';l1.frequency.value=3900;const l2=ctx.createBiquadFilter();l2.type='lowpass';l2.frequency.value=3900;
+        B.bus=ctx.createGain();B.bus.gain.value=0;B.bus.connect(hp).connect(pk).connect(l1).connect(l2).connect(master)}      // the mask microphone: band-limited and close, like everything else on the intercom
+      if(t-B.last>1){B.lvl=0;B.rec=0;B.on=0}B.last=t;
+      if(out){B.o=1;B.lvl=0;B.on=0;B.rec=0;return}if(B.o){B.o=0;B.rec=1;B.next=t+.35}      // out cold: nothing; coming round: gasping
+      const k=clamp((g-GB.g0)/(GB.g1-GB.g0),0,1);B.lvl+=(k-B.lvl)*Math.min(1,dt*4);if(k>.1)B.rec=Math.min(1,B.rec+dt*.3);
+      B.bus.gain.setTargetAtTime((ck?1:.5)*GB.vol,t,.08);
+      if(B.on&&B.lvl<=.1){B.on=0;B.next=Math.min(B.next,Math.max(t+.2,(B.ev||0)+.85))}      // the load comes off: let go at once, don't sit out the rest of the hold
+      if(t<B.next)return;
+      const rr=(a,b)=>a+(b-a)*Math.random();
+      const nz=(t0,dur,vol,att,rel,bands)=>{const s=ctx.createBufferSource();s.buffer=white;s.loop=true;const e=ctx.createGain();e.gain.setValueAtTime(0,t0);e.gain.linearRampToValueAtTime(vol,t0+att);e.gain.setValueAtTime(vol,t0+dur-rel);e.gain.linearRampToValueAtTime(0,t0+dur);
+        for(const b of bands){const f=ctx.createBiquadFilter();f.type='bandpass';f.Q.value=b[2];f.frequency.setValueAtTime(b[0],t0);f.frequency.exponentialRampToValueAtTime(b[1],t0+dur);const bg=ctx.createGain();bg.gain.value=b[3];s.connect(f).connect(bg).connect(e)}
+        e.connect(B.bus);s.start(t0,Math.random()*.9);s.stop(t0+dur+.05)};
+      const exh=(t0,a)=>{const d=.17*rr(.92,1.1);nz(t0,d,(.5+.5*a)*rr(.88,1.1),.01,d*.65,[[1000,780,1.4,1.25],[2100,1500,1.3,.7],[3400,2700,2,.12]]);return d};                 // "kah": the held breath forced out
+      const inh=(t0,a)=>{const d=(.32-.06*a)*rr(.92,1.1);nz(t0,d,(.55+.45*a)*rr(.88,1.1),.07,.03,[[600,900,1.6,.8],[1500,2500,1.2,1],[3300,3700,2.5,.3]]);return d};        // "hhhp": snatched in through the mask (the regulator hisses), cut dead
+      const hk=(t0,a)=>{const o=ctx.createOscillator(),e=ctx.createGain(),p=rr(138,168);o.type='sawtooth';o.frequency.setValueAtTime(p,t0);o.frequency.exponentialRampToValueAtTime(p*.7,t0+.1);
+        for(const[fr,q,gn]of[[620,2.2,1],[1150,3,.5]]){const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=fr;f.Q.value=q;const fg=ctx.createGain();fg.gain.value=gn;o.connect(f).connect(fg).connect(e)}
+        e.gain.setValueAtTime(0,t0);e.gain.linearRampToValueAtTime((.6+.6*a)*rr(.85,1.1),t0+.012);e.gain.linearRampToValueAtTime(0,t0+.11);e.connect(B.bus);o.start(t0);o.stop(t0+.13)};                                    // "hk": the throat shuts and the strain starts again
+      if(B.lvl>.1){const a=B.lvl,hold=2.3-.9*a-.5*clamp((g-8)/4,0,1)+Math.random()*.2;
+        if(!B.on){B.on=1;const d=inh(t,a);hk(t+d+.02,a);B.next=t+d+.02+hold}
+        else{const d1=exh(t,a)+.03,d=inh(t+d1,a);hk(t+d1+d+.02,a);B.next=t+d1+d+.02+hold}
+        B.n++;B.ev=t}
+      else{B.on=0;
+        if(B.rec>.12){const r=B.rec,w=.6+.4*r;nz(t,.5,.8*w*r,.18,.12,[[500,760,1.5,.9],[1300,2100,1.1,.9],[3200,3500,2.5,.2]]);nz(t+.68,.66,.7*w*r,.12,.42,[[900,600,1.4,1.1],[1900,1200,1.1,.6]]);B.rec*=.7;B.next=t+1.75+(1-r)*.6;B.n++}   // out of the turn: heavy breathing that slows and settles
+        else B.next=t+.1}},
     // jet passing close: a noise burst whose pitch drops as it goes by (doppler)
     flyby(v){if(!ctx)return;const t=ctx.currentTime,s=ctx.createBufferSource();s.buffer=white;const f=ctx.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(2600,t);f.frequency.exponentialRampToValueAtTime(260,t+1.1);
       const g=ctx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.9*v,t+.18);g.gain.exponentialRampToValueAtTime(.001,t+1.3);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+1.4);
@@ -6075,7 +6104,7 @@ function update(dt){
   if(st.mode==='match'&&!st.nuke){if(st.coop)coopRules(dt);else matchRules()}else if(st.mode==='tutorial')tutorial(dt);else if(st.mode==='story')storyRules(dt);else if(st.mode==='custom')customRules(dt);
   updFx(dt);
   if(P&&P.alive){if(P.ab>.5&&Math.random()<dt*9)sfx.abPop();
-    {const f=P.fwd(_v4),aoa=P.speed>1?Math.acos(clamp(f.dot(_v3.copy(P.vel).normalize()),-1,1)):0;sfx.wind&&sfx.wind(P.ground?P.speed*.4:P.speed,aoa,st.view==='ck')}
+    {const f=P.fwd(_v4),aoa=P.speed>1?Math.acos(clamp(f.dot(_v3.copy(P.vel).normalize()),-1,1)):0;sfx.wind&&sfx.wind(P.ground?P.speed*.4:P.speed,aoa,st.view==='ck');try{sfx.breath&&sfx.breath(st.gEff||1,st.view==='ck',st.gloc>0,dt)}catch(e){}}
     // sonic booms: a supersonic jet that sweeps past you drags its shock cone across you a moment later
     const cam=camera.position;for(const u of units){if(u===P||!u.alive||u.speed<325)continue;const r=_v.copy(cam).sub(u.pos),d=r.length(),ahead=r.dot(u.fwd(_v2))>0;if(u.sbA==null){u.sbA=ahead;continue}
       if(u.sbA&&!ahead&&d<3500&&!(u.sbT>0)){u.sbT=6;const mach=u.speed/330,delay=Math.min(d*Math.sqrt(Math.max(mach*mach-1,.05))/343,3);sfx.sonic(clamp(1.3-d/3500,.25,1.2),delay);setTimeout(()=>{st.shake=Math.max(st.shake,clamp(.6-d/6000,.1,.6))},delay*1000)}u.sbA=ahead;if(u.sbT>0)u.sbT-=dt}
@@ -6664,7 +6693,7 @@ function openCrates(n){const dev=!!S.devPass;if(!dev)n=Math.min(n,S.crates);if(n
   for(const k in sum.parts)chips.push(`<span class="chip">${partName(k)} +${sum.parts[k]}</span>`);$('loot').innerHTML=chips.join('');renderShop();renderHangar()}
 // ---- plane search in the hangar: name, id, nation, or Korean nickname ----
 const psNorm=t=>String(t).toLowerCase().replace(/[\s\-_./·]/g,'');
-const PS_ALIAS={'팬텀':['f4','f4e'],'랩터':['f22'],'톰캣':['f14','f14x'],'이글':['f15','f15e','f15smtd'],'스트라이크이글':['f15e'],'팰컨':['f16','f16d'],'호넷':['fa18c','f18','fa18e'],'슈퍼호넷':['fa18e'],
+const PS_ALIAS={'팬텀':['f4','f4e'],'랩터':['f22'],'톰캣':['f14','f14x'],'알리켓':['f14x'],'알리캣':['f14x'],'이글':['f15','f15e','f15smtd'],'스트라이크이글':['f15e'],'팰컨':['f16','f16d'],'호넷':['fa18c','f18','fa18e'],'슈퍼호넷':['fa18e'],
  '플랭커':['su27','su30','su33','su35','su37','j15'],'펄크럼':['mig29','mig35'],'라이트닝':['f35','f35b'],'스핏파이어':['spitfire'],'머스탱':['p51'],'제로':['a6m'],'워트호그':['a10'],'썬더볼트':['p47','a10'],
  '콜세어':['f4u'],'헬캣':['f6f'],'타이푼':['typhoon'],'라팔':['rafale'],'그리펜':['gripen'],'보라매':['kf21'],'펠론':['su57'],'체크메이트':['su75'],'나이트호크':['f117'],'블랙버드':['sr71'],
  '폭스배트':['mig25'],'피쉬베드':['mig21'],'세이버':['f86'],'스타파이터':['f104'],'타이거':['f5','f20'],'해리어':['av8b'],'토네이도':['tornado'],'미라주':['mirage'],'미라지':['mirage'],
