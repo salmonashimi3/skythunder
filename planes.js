@@ -43,6 +43,7 @@ export const PLANES=[
  {id:'su27',tier:4,br:12.3,ceil:18500, lvl:4,name:'Su-27',   nation:'UKR', file:'models/su27.glb',yaw:0,len:21.9,  hp:135, mil:15, ab:17, turn:1.1,  gun:{name:'GSh-30-1 30mm',rate:25,dmg:17,ammo:150,spd:860,pos:[[-1.35,'top',0.3]]}, msl:[['r73',4],['r27',6]], flr:48, eye:[0,'eye',0.457], noz:[[1.2,-1.5,-0.8256],[-1.2,-1.5,-0.8256]], nozR:0.5, price:7500},
  {id:'su34',tier:5,br:12.7,ceil:15000, lvl:5,name:'Su-34',    nation:'RUS', file:'models/su34.glb',yaw:0,len:23.34, hp:185, mil:14, ab:15, turn:0.85, gun:{name:'GSh-30-1 30mm',rate:25,dmg:17,ammo:180,spd:860,pos:[[-1.4,'top',0.3]]}, msl:[['r73',4],['r77',4]], flr:64, eye:[0.4,'eye',0.437], noz:[[1.15,-0.8,-0.7395],[-1.15,-0.8,-0.7395]], nozR:0.33, price:10500},
  {id:'f15e',tier:5,br:12.7,ceil:18288, pit3d:true, lvl:5, name:'F-15E', nation:'USA', file:'models/f15e.glb', yaw:180, len:19.43, hp:150, mil:15, ab:17, turn:0.95, gun:{name:'M61A1 20mm',rate:100,dmg:8,ammo:510,spd:1030,pos:[[-1.6,'top',0.12]]}, msl:[['aim9',2],['aim120',6]], flr:40, eye:[0,'eye',0.5], noz:[[0.62,0.37,-0.86],[-0.62,0.37,-0.86]], nozR:0.45, price:10500},
+ {id:'f15ex',tier:5,br:13.3,ceil:18288, lvl:5, name:'F-15EX', nation:'USA', file:'models/f15ex.glb', yaw:0, len:19.43, hp:155, mil:16, ab:18, turn:0.97, gun:{name:'M61A1 20mm',rate:100,dmg:8,ammo:510,spd:1030,pos:[[-1.6,'top',0.12]]}, msl:[['aim9',4],['aim120',8]], flr:60, eye:[0,0.529,0.507], noz:[[0.70,-0.80,-0.83],[-0.70,-0.80,-0.83]], nozR:0.5, price:14000},   // F-15EX Eagle II: model by Jeyhun1985 (CC BY 4.0); eye/noz measured on side + rear orthographic views
  {id:'fa18e',baked:true,tier:5,br:12.7,ceil:15240,carrier:true, lvl:5, name:'F/A-18E', nation:'USA', file:'models/fa18e.glb', gear:false, yaw:0, len:18.31, hp:135, mil:13, ab:14, turn:1.0, gun:{name:'M61A2 20mm',rate:100,dmg:8,ammo:412,spd:1030,pos:[[0,'top',0.86]]}, msl:[['aim9',2],['aim120',8]], flr:40, eye:[0,0.03,0.440], noz:[[0.42,-0.95,-0.9099],[-0.42,-0.95,-0.9099]], nozR:0.33, price:10500},
  {id:'su33',tier:5,br:12.7,ceil:17000,carrier:true, lvl:5, name:'Su-33', nation:'RUS', file:'models/su33.glb', yaw:-90, len:21.94, hp:145, mil:15, ab:16, turn:1.1, gun:{name:'GSh-30-1 30mm',rate:25,dmg:17,ammo:150,spd:860,pos:[[-1.35,'top',0.3]]}, msl:[['r73',4],['r27',6]], flr:48, eye:[0,-0.45,0.475], noz:[[1.37,-1.76,-0.889],[-1.37,-1.76,-0.889]], nozR:0.45, price:10500},
 {id:'j15',baked:true,tier:5,br:13.0,ceil:17000,carrier:true, lvl:5, name:'J-15', nation:'CHN', file:'models/j15.glb', yaw:180, pit3d:true, glass:'^Body_black$', glassR:2.6, glassHide:true, len:21.94, hp:145, mil:15, ab:16, turn:1.1, gun:{name:'GSh-30-1 30mm',rate:25,dmg:17,ammo:150,spd:860,pos:[[-1.35,'top',0.3]]}, msl:[['pl8',4],['sd10',6]], flr:48, eye:[0,'eye',0.44], noz:[[1.3,'n',-0.9],[-1.3,'n',-0.9]], nozR:0.45, price:11000},
@@ -129,6 +130,7 @@ export const SURF={"f16d":{"f":[1.57,4.711,-0.266,-1.789,-0.102,-3.105,0.152,-1.
  "f4":{"f":[1.7,4.2,-0.31,-2.372,-0.252,-3.51,0.028,-0.791],"r":[1.18,2.65,-0.401,-7.816,-0.062,-9.236,-0.035,0.106]},
  "mig29":{"f":[1.696,5.088,-0.461,-2.204,-0.279,-3.584,0.077,-0.809],"r":[0.516,2.049,-0.396,-6.072,-0.112,-6.964,0.08,1.694]},
  "f15e":{"f":[2.015,6.044,-0.565,-1.87,-0.442,-3.262,0.078,0.336],"r":[1.612,3.583,-0.306,-7.109,-0.091,-8.16,-0.008,1.799]},
+"f15ex":{"r":[-0.1,1.22,-0.233,-7.571,-0.071,-8.313,0,1.729]},
  "f18":{"f":[1.51,5.457,-0.033,-3.41,0.041,-4.506,-0.038,-0.489],"r":[0.04,1.91,-0.307,-5.995,-0.203,-6.644,0.313,1.223]},
  "fa18e":{"f":[1.51,5.457,-0.033,-3.41,0.041,-4.506,-0.038,-0.489],"r":[0.04,1.91,-0.307,-5.995,-0.203,-6.644,0.313,1.223]},
  "su27":{"f":[2.152,6.455,-0.448,-2.667,-0.333,-4.028,-0.025,-0.752],"r":[-0.015,1.956,-0.421,-6.49,-0.22,-7.239,0.008,2.082]},
@@ -174,7 +176,7 @@ export const SURF={"f16d":{"f":[1.57,4.711,-0.266,-1.789,-0.102,-3.105,0.152,-1.
 // jets without a brake panel use their control surfaces: toe = rudders splayed, f = flaps/elevons
 export const BRAKE={
  f16d:{t:'split',zm:[-6.05,-7.15],x:[.63,1.08],y:[-.94,-.34],yc:-.64,a:.9}, f2:{t:'split',zm:[-6.2,-7.35],x:[.63,1.1],y:[-.94,-.34],yc:-.64,a:.9}, f4e:{t:'bot',z:[.05,-.12],x:[1.3,2.1],a:.9}, su75:{toe:.45,f:.25}, ja37:{f:.3}, b1:{f:.22},
- f15:{t:'top',z:[.24,-.03],x:[0,.68],a:.8}, f15e:{t:'top',z:[.24,-.03],x:[0,.68],a:.8},
+ f15:{t:'top',z:[.24,-.03],x:[0,.68],a:.8}, f15e:{t:'top',z:[.24,-.03],x:[0,.68],a:.8}, f15ex:{t:'top',z:[.215,-.03],x:[0,.68],a:.8},
  su27:{t:'top',z:[.3,.1],x:[0,.5],a:.95}, su35:{t:'top',z:[.3,.1],x:[0,.5],a:.95}, su34:{t:'top',z:[.12,-.06],x:[0,.5],a:.95},
  f16:{t:'split',zm:[-6.05,-7.15],x:[.63,1.08],y:[-.94,-.34],yc:-.64,a:.9}, mig29:{t:'top',z:[.12,-.08],x:[0,.42],a:.85},
  f4:{t:'bot',z:[.05,-.12],x:[1.3,2.1],a:.9}, f5:{t:'bot',z:[.22,.08],x:[.12,.42],y:[-.95,0],a:1},
