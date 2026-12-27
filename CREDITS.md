@@ -422,3 +422,8 @@ All 3D models come from Sketchfab uploads. This edition is **not for sale**: it 
 ## 미스텔 · Mistel
 
 - `models/ju88.glb.js`: [Ju88](https://sketchfab.com/3d-models/ju88-9d7456f25298471aa7b736f2e1c3ffd9) by manilov.ap, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 미스텔(Fw 190 + Ju 88)의 아래쪽 폭격기로 사용. 원본 그대로 넣고 게임에서 방향과 크기만 맞춤.
+
+## F/A-18D · P-51D
+
+- `models/n_fa18d.glb.js`: [Mc Donnell Douglas FA-18D Hornet](https://sketchfab.com/3d-models/mc-donnell-douglas-fa-18d-hornet-e5a22b3e9956407c9d445e906a2214fb) by phattanapon, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Surfaces repaired, weapons removed, re-oriented and scaled; the grey paint scheme and the instrument panel picture were drawn for this game. Cockpit parts (tub, glare shield, stick, HUD glass) from [McDonnell Douglas F/A-18 Hornet — 163439](https://sketchfab.com/3d-models/mcdonnell-douglas-fa-18-hornet-163439-79f3166d15d44814b1727fb5a285ae1f) by mgg8, CC0 1.0.
+- `models/n_p51.glb.js`: [P51 D MUSTANG_MAX](https://sketchfab.com/3d-models/p51-d-mustang-max-82a73889277f4a408b099ff42df7e8db) by max.carloni1, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Nose art and drop tanks removed, propeller split off, simplified, textures re-encoded to WebP.
